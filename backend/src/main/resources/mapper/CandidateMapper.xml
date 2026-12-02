@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pms.mapper.CandidateMapper">
+
+    <resultMap id="CandidateResultMap" type="com.example.pms.entity.Candidate">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="applyPosition" column="apply_position"/>
+        <result property="source" column="source"/>
+        <result property="applyDate" column="apply_date"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="deleted" column="deleted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, name, phone, email, apply_position, source, apply_date, status, remark, deleted, create_time, update_time
+    </sql>
+
+    <sql id="filterCondition">
+        <where>
+            deleted = 0
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                OR apply_position LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultMap="CandidateResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM candidate
+        <include refid="filterCondition"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM candidate
+        <include refid="filterCondition"/>
+    </select>
+
+    <select id="findById" resultMap="CandidateResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM candidate
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO candidate (name, phone, email, apply_position, source, apply_date, status, remark)
+        VALUES (#{name}, #{phone}, #{email}, #{applyPosition}, #{source}, #{applyDate}, #{status}, #{remark})
+    </insert>
+
+    <update id="update">
+        UPDATE candidate
+        SET name = #{name},
+            phone = #{phone},
+            email = #{email},
+            apply_position = #{applyPosition},
+            source = #{source},
+            apply_date = #{applyDate},
+            status = #{status},
+            remark = #{remark}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <delete id="deleteById">
+        UPDATE candidate SET deleted = 1 WHERE id = #{id} AND deleted = 0
+    </delete>
+
+    <select id="countRecruiting" resultType="long">
+        SELECT COUNT(*)
+        FROM candidate
+        WHERE deleted = 0 AND status IN ('PENDING', 'INTERVIEW')
+    </select>
+
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) AS value
+        FROM candidate
+        WHERE deleted = 0
+        GROUP BY status
+    </select>
+
+</mapper>

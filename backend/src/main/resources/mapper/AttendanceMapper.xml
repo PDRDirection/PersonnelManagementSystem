@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pms.mapper.AttendanceMapper">
+
+    <resultMap id="AttendanceResultMap" type="com.example.pms.entity.Attendance">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="attendanceDate" column="attendance_date"/>
+        <result property="checkInTime" column="check_in_time"/>
+        <result property="checkOutTime" column="check_out_time"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="deleted" column="deleted"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        a.id, a.employee_id, a.attendance_date, a.check_in_time, a.check_out_time,
+        a.status, a.remark, a.deleted, a.create_time, a.update_time, e.name AS employee_name
+    </sql>
+
+    <sql id="filterCondition">
+        <where>
+            a.deleted = 0
+            <if test="employeeKeyword != null and employeeKeyword != ''">
+                AND e.name LIKE CONCAT('%', #{employeeKeyword}, '%')
+            </if>
+            <if test="startDate != null">
+                AND a.attendance_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND a.attendance_date &lt;= #{endDate}
+            </if>
+            <if test="status != null and status != ''">
+                AND a.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultMap="AttendanceResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM attendance a
+        LEFT JOIN employee e ON a.employee_id = e.id AND e.deleted = 0
+        <include refid="filterCondition"/>
+        ORDER BY a.attendance_date DESC, a.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM attendance a
+        LEFT JOIN employee e ON a.employee_id = e.id AND e.deleted = 0
+        <include refid="filterCondition"/>
+    </select>
+
+    <select id="findById" resultMap="AttendanceResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM attendance a
+        LEFT JOIN employee e ON a.employee_id = e.id AND e.deleted = 0
+        WHERE a.id = #{id} AND a.deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO attendance (employee_id, attendance_date, check_in_time, check_out_time, status, remark)
+        VALUES (#{employeeId}, #{attendanceDate}, #{checkInTime}, #{checkOutTime}, #{status}, #{remark})
+    </insert>
+
+    <update id="update">
+        UPDATE attendance
+        SET employee_id = #{employeeId},
+            attendance_date = #{attendanceDate},
+            check_in_time = #{checkInTime},
+            check_out_time = #{checkOutTime},
+            status = #{status},
+            remark = #{remark}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <delete id="deleteById">
+        UPDATE attendance SET deleted = 1 WHERE id = #{id} AND deleted = 0
+    </delete>
+
+    <select id="countMonthAbnormal" resultType="long">
+        SELECT COUNT(*)
+        FROM attendance
+        WHERE deleted = 0
+          AND status IN ('LATE', 'EARLY', 'ABSENT')
+          AND DATE_FORMAT(attendance_date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')
+    </select>
+
+    <select id="countByDayRecent" resultType="java.util.Map">
+        SELECT DATE_FORMAT(attendance_date, '%m-%d') AS day,
+               COUNT(*) AS total,
+               SUM(CASE WHEN status IN ('LATE', 'EARLY', 'ABSENT') THEN 1 ELSE 0 END) AS abnormal
+        FROM attendance
+        WHERE deleted = 0
+          AND attendance_date &gt;= CURDATE() - INTERVAL (#{days} - 1) DAY
+        GROUP BY attendance_date
+        ORDER BY attendance_date ASC
+    </select>
+    <select id="countMonthTotal" resultType="long">
+        SELECT COUNT(*)
+        FROM attendance
+        WHERE deleted = 0
+          AND DATE_FORMAT(attendance_date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')
+    </select>
+    <select id="todayStats" resultType="java.util.Map">
+        SELECT COUNT(*) AS total,
+               COALESCE(SUM(CASE WHEN status = 'NORMAL' THEN 1 ELSE 0 END), 0) AS normal,
+               COALESCE(SUM(CASE WHEN status IN ('LATE', 'EARLY', 'ABSENT') THEN 1 ELSE 0 END), 0) AS abnormal
+        FROM attendance
+        WHERE deleted = 0 AND attendance_date = CURDATE()
+    </select>
+
+</mapper>

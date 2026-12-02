@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>登录 - 人事管理系统</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --neon: #22d3ee;
+      --neon-deep: #0891b2;
+      --bg-deep: #050816;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: radial-gradient(ellipse at 20% 20%, #0c1445 0%, #050816 55%, #02040c 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: #e2e8f0;
+    }
+
+    /* 粒子画布与网格背景 */
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    /* 玻璃拟态卡片 */
+    .login-card {
+      position: relative;
+      z-index: 2;
+      width: 420px;
+      padding: 40px 44px 36px;
+      border-radius: 16px;
+      background: rgba(13, 25, 48, 0.55);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      box-shadow: 0 0 50px rgba(34, 211, 238, 0.12), 0 20px 60px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    /* 卡片顶部扫描线动画 */
+    .login-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 40%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon), transparent);
+      animation: scanline 3.2s linear infinite;
+    }
+    @keyframes scanline {
+      to { left: 120%; }
+    }
+
+    .logo-zone { text-align: center; margin-bottom: 30px; }
+    .logo-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(8, 145, 178, 0.35));
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.35), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      font-size: 28px;
+    }
+    .title {
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 6px;
+      background: linear-gradient(90deg, #67e8f9, #22d3ee 40%, #60a5fa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 30px rgba(34, 211, 238, 0.35);
+    }
+    .subtitle {
+      margin-top: 8px;
+      font-size: 12px;
+      letter-spacing: 4px;
+      color: rgba(148, 163, 184, 0.8);
+      text-transform: uppercase;
+    }
+
+    /* 选项卡 */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 26px;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px 0;
+      cursor: pointer;
+      color: #94a3b8;
+      font-size: 15px;
+      letter-spacing: 2px;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.25s, border-color 0.25s;
+    }
+    .tab:hover { color: #cbd5e1; }
+    .tab.active {
+      color: var(--neon);
+      border-bottom-color: var(--neon);
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+    }
+
+    /* 表单 */
+    .form-item { margin-bottom: 20px; }
+    .form-item label {
+      display: block;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .form-item input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #e2e8f0;
+      background: rgba(2, 8, 23, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .form-item input::placeholder { color: rgba(100, 116, 139, 0.7); }
+    .form-item input:focus {
+      border-color: var(--neon);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.4), 0 0 18px rgba(34, 211, 238, 0.25);
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 6px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      letter-spacing: 6px;
+      color: #03151c;
+      font-weight: bold;
+      cursor: pointer;
+      background: linear-gradient(90deg, #22d3ee, #0ea5e9);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.45);
+      transition: box-shadow 0.25s, transform 0.15s;
+    }
+    .submit-btn:hover {
+      box-shadow: 0 0 34px rgba(34, 211, 238, 0.7);
+      transform: translateY(-1px);
+    }
+    .submit-btn:active { transform: translateY(0); }
+    .submit-btn:disabled {
+      background: rgba(34, 211, 238, 0.35);
+      color: rgba(3, 21, 28, 0.6);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .message {
+      margin-bottom: 16px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    .message.error {
+      background: rgba(248, 113, 113, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+    .message.success {
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .footer-tip {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: rgba(100, 116, 139, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+  <div class="grid-overlay"></div>
+
+  <div id="app">
+    <div class="login-card">
+      <div class="logo-zone">
+        <div class="logo-icon">⬢</div>
+        <div class="title">人事管理系统</div>
+        <div class="subtitle">Personnel Management System</div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab" :class="{ active: mode === 'login' }" @click="switchMode('login')">登 录</div>
+        <div class="tab" :class="{ active: mode === 'register' }" @click="switchMode('register')">注 册</div>
+      </div>
+
+      <div v-if="message" class="message" :class="messageType">{{ message }}</div>
+
+      <!-- 登录表单 -->
+      <form v-if="mode === 'login'" @submit.prevent="doLogin">
+        <div class="form-item">
+          <label>用户名</label>
+          <input v-model.trim="loginForm.username" type="text" placeholder="请输入用户名">
+        </div>
+        <div class="form-item">
+          <label>密码</label>
+          <input v-model="loginForm.password" type="password" placeholder="请输入密码">
+        </div>
+        <button class="submit-btn" type="submit" :disabled="loading">{{ loading ? '验证中...' : '登 录' }}</button>
+      </form>
+
+      <!-- 注册表单 -->
+      <form v-else @submit.prevent="doRegister">
+        <div class="form-item">
+          <label>用户名</label>
+          <input v-model.trim="registerForm.username" type="text" placeholder="3-20 个字符">
+        </div>
+        <div class="form-item">
+          <label>密码</label>
+          <input v-model="registerForm.password" type="password" placeholder="6-50 个字符">
+        </div>
+        <div class="form-item">
+          <label>确认密码</label>
+          <input v-model="registerForm.confirmPassword" type="password" placeholder="再次输入密码">
+        </div>
+        <div class="form-item">
+          <label>真实姓名（选填）</label>
+          <input v-model.trim="registerForm.realName" type="text" placeholder="请输入真实姓名">
+        </div>
+        <button class="submit-btn" type="submit" :disabled="loading">{{ loading ? '注册中...' : '注 册' }}</button>
+      </form>
+
+      <div class="footer-tip">SECURE ACCESS · AUTHORIZED PERSONNEL ONLY</div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+    const API_BASE = 'http://127.0.0.1:8081';
+
+    createApp({
+      data() {
+        return {
+          mode: 'login',
+          loading: false,
+          message: '',
+          messageType: 'error',
+          loginForm: { username: '', password: '' },
+          registerForm: { username: '', password: '', confirmPassword: '', realName: '' }
+        };
+      },
+      methods: {
+        switchMode(mode) {
+          this.mode = mode;
+          this.message = '';
+        },
+        showError(text) {
+          this.message = text;
+          this.messageType = 'error';
+        },
+        showSuccess(text) {
+          this.message = text;
+          this.messageType = 'success';
+        },
+        async doLogin() {
+          if (!this.loginForm.username || !this.loginForm.password) {
+            this.showError('请输入用户名和密码');
+            return;
+          }
+          this.loading = true;
+          this.message = '';
+          try {
+            const resp = await fetch(API_BASE + '/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(this.loginForm)
+            });
+            const result = await resp.json();
+            if (result.code === 200) {
+              sessionStorage.setItem('pms_token', result.data.token);
+              sessionStorage.setItem('pms_user', JSON.stringify(result.data.user));
+              location.href = 'index.html';
+            } else {
+              this.showError(result.message || '登录失败');
+            }
+          } catch (e) {
+            this.showError('无法连接服务器，请确认后端已启动');
+          } finally {
+            this.loading = false;
+          }
+        },
+        async doRegister() {
+          const f = this.registerForm;
+          if (!f.username || !f.password) {
+            this.showError('请填写用户名和密码');
+            return;
+          }
+          if (f.password !== f.confirmPassword) {
+            this.showError('两次输入的密码不一致');
+            return;
+          }
+          this.loading = true;
+          this.message = '';
+          try {
+            const resp = await fetch(API_BASE + '/api/auth/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: f.username, password: f.password, realName: f.realName })
+            });
+            const result = await resp.json();
+            if (result.code === 200) {
+              this.showSuccess('注册成功，请登录');
+              this.loginForm.username = f.username;
+              this.switchMode('login');
+            } else {
+              this.showError(result.message || '注册失败');
+            }
+          } catch (e) {
+            this.showError('无法连接服务器，请确认后端已启动');
+          } finally {
+            this.loading = false;
+          }
+        }
+      }
+    }).mount('#app');
+
+    /* ========== 粒子网络背景 ========== */
+    (function () {
+      const canvas = document.getElementById('particles');
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [];
+      const COUNT = 70;
+      const LINK_DIST = 130;
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      for (let i = 0; i < COUNT; i++) {
+        particles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: Math.random() * 1.8 + 0.6
+        });
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, W, H);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > W) p.vx *= -1;
+          if (p.y < 0 || p.y > H) p.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+          ctx.fill();
+        }
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < LINK_DIST) {
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.strokeStyle = 'rgba(34, 211, 238, ' + (0.16 * (1 - dist / LINK_DIST)) + ')';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+  </script>
+</body>
+</html>

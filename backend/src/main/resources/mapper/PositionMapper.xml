@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pms.mapper.PositionMapper">
+
+    <resultMap id="PositionResultMap" type="com.example.pms.entity.Position">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, name, description, create_time, update_time
+    </sql>
+
+    <sql id="keywordCondition">
+        <where>
+            deleted = 0
+            <if test="keyword != null and keyword != ''">
+                AND name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultMap="PositionResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM `position`
+        <include refid="keywordCondition"/>
+        ORDER BY id ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM `position`
+        <include refid="keywordCondition"/>
+    </select>
+
+    <select id="findAll" resultMap="PositionResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM `position`
+        WHERE deleted = 0
+        ORDER BY id ASC
+    </select>
+
+    <select id="findById" resultMap="PositionResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM `position`
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="findByName" resultMap="PositionResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM `position`
+        WHERE name = #{name} AND deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `position` (name, description)
+        VALUES (#{name}, #{description})
+    </insert>
+
+    <update id="update">
+        UPDATE `position`
+        SET name = #{name},
+            description = #{description}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <delete id="deleteById">
+        UPDATE `position` SET deleted = 1 WHERE id = #{id} AND deleted = 0
+    </delete>
+
+</mapper>

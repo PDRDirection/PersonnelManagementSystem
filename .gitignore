@@ -1,0 +1,9 @@
+backend/target/
+*.log
+.idea/
+.vscode/
+node_modules/
+tests/e2e/node_modules/
+screenshots/
+*.bak
+.superpowers/

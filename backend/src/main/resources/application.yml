@@ -1,0 +1,26 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: pms-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/personnel_management?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password:
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.example.pms.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  # 开发环境密钥, 生产部署务必更换为独立随机值
+  secret: pms-dev-secret-key-please-change-in-production-0123456789abcdef
+  expire-minutes: 120
+
+logging:
+  level:
+    com.example.pms: debug

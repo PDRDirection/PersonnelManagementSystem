@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>人事管理系统</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="common.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&family=Fira+Code:wght@400;500;600;700&display=swap">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0B1120;
+      --card: rgba(255, 255, 255, 0.045);
+      --card-border: rgba(148, 163, 184, 0.14);
+      --text: #E2E8F0;
+      --text-dim: #94A3B8;
+      --accent: #22D3EE;
+      --accent-deep: #0EA5E9;
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --danger: #F87171;
+      --info: #60A5FA;
+    }
+
+    body {
+      font-family: "Fira Sans", "Microsoft YaHei", "PingFang SC", sans-serif;
+      background:
+        radial-gradient(ellipse 60% 45% at 12% 0%, rgba(34, 211, 238, 0.07), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 95% 100%, rgba(14, 165, 233, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    #app { display: flex; flex-direction: column; height: 100vh; }
+
+    /* 顶部栏 */
+    .header {
+      height: 60px;
+      background: rgba(13, 25, 48, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: relative;
+      z-index: 10;
+    }
+    .header .logo {
+      font-size: 17px; font-weight: 700; letter-spacing: 2px;
+      background: linear-gradient(90deg, #67E8F9, #22D3EE 55%, #60A5FA);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .header .user { font-size: 14px; color: var(--text-dim); position: relative; display: flex; align-items: center; gap: 8px; }
+    .notif-wrap { position: relative; }
+    .bell {
+      position: relative; cursor: pointer; color: var(--text-dim);
+      display: flex; align-items: center; padding: 8px; border-radius: 10px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .bell:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+    .bell svg { width: 20px; height: 20px; }
+    .notif-badge {
+      position: absolute; top: 0; right: 0;
+      min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 8px; background: var(--danger); color: #fff;
+      font-size: 10px; line-height: 16px; text-align: center;
+      box-shadow: 0 0 8px rgba(248, 113, 113, 0.5);
+    }
+    .notif-panel {
+      position: absolute; right: 0; top: calc(100% + 10px);
+      width: 340px; max-height: 420px; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+      z-index: 95;
+    }
+    .notif-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; border-bottom: 1px solid var(--card-border);
+      font-size: 14px; font-weight: 600;
+    }
+    .notif-item {
+      display: flex; gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    }
+    .notif-item.unread { background: rgba(34, 211, 238, 0.04); }
+    .notif-item-body { flex: 1; cursor: pointer; }
+    .notif-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .unread-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .notif-content { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+    .notif-time { font-size: 11px; color: rgba(100, 116, 139, 0.8); margin-top: 4px; }
+    .notif-del {
+      color: var(--text-dim); font-size: 18px; text-decoration: none;
+      align-self: flex-start; padding: 0 2px; cursor: pointer;
+    }
+    .notif-del:hover { color: var(--danger); }
+    .notif-empty { text-align: center; color: var(--text-dim); padding: 40px 0; font-size: 13px; }
+    .user-trigger { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 8px; border-radius: 10px; transition: background 0.2s; }
+    .user-trigger:hover { background: rgba(255, 255, 255, 0.06); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #22D3EE, #0EA5E9);
+      color: #03202A; font-weight: 700; font-size: 14px;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+    }
+    .user-name { color: var(--text); }
+    .caret { color: var(--text-dim); font-size: 12px; transition: transform 0.2s; }
+    .caret.open { transform: rotate(180deg); }
+    .menu-overlay { position: fixed; inset: 0; z-index: 90; }
+    .user-menu {
+      position: absolute; right: 0; top: calc(100% + 8px); z-index: 95;
+      min-width: 168px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    }
+    .user-menu-item {
+      padding: 9px 14px; border-radius: 8px; font-size: 13px;
+      color: var(--text); cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .user-menu-item:hover { background: rgba(34, 211, 238, 0.1); color: #67E8F9; }
+    .user-menu-item.danger { color: var(--danger); }
+    .user-menu-item.danger:hover { background: rgba(248, 113, 113, 0.12); color: #FCA5A5; }
+    .user-menu-divider { height: 1px; background: var(--card-border); margin: 4px 8px; }
+    .drop-enter-active, .drop-leave-active { transition: opacity 0.18s, transform 0.18s; }
+    .drop-enter-from, .drop-leave-to { opacity: 0; transform: translateY(-6px); }
+
+    /* 主体区域 */
+    .body { display: flex; flex: 1; overflow: hidden; }
+
+    /* 侧边栏 */
+    .sidebar {
+      width: 220px;
+      background: rgba(13, 25, 48, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-right: 1px solid var(--card-border);
+      padding-top: 12px;
+      overflow-y: auto;
+    }
+    .menu-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 2px 10px;
+      padding: 11px 16px;
+      border-radius: 8px;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .menu-item .mi-icon { width: 17px; height: 17px; flex: none; }
+    .menu-badge {
+      margin-left: auto;
+      min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 9px;
+      background: rgba(34, 211, 238, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      color: #67E8F9;
+      font-size: 11px; line-height: 16px; text-align: center;
+    }
+    .menu-item:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .menu-item.active {
+      background: rgba(34, 211, 238, 0.13);
+      color: #67E8F9;
+      font-weight: 600;
+    }
+    .menu-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 8px; bottom: 8px;
+      width: 3px; border-radius: 2px;
+      background: linear-gradient(180deg, #22D3EE, #0EA5E9);
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+    }
+
+    /* 内容区 */
+    .main { flex: 1; padding: 22px; overflow-y: auto; }
+    .page-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 22px 24px;
+      min-height: 300px;
+      box-shadow: 0 10px 32px rgba(2, 8, 23, 0.35);
+    }
+    .page-card.clickable { cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
+    .page-card.clickable:hover { border-color: rgba(34, 211, 238, 0.4); }
+    .page-card h2 {
+      font-size: 17px;
+      margin-bottom: 8px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .page-card .placeholder { color: var(--text-dim); font-size: 14px; margin-top: 16px; }
+
+    /* 工具栏与控件 */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    .search-input {
+      width: 260px; height: 36px; padding: 0 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; font-size: 14px;
+      background: rgba(2, 8, 23, 0.5); color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-input::placeholder { color: rgba(100, 116, 139, 0.75); }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); outline: none; }
+    .btn {
+      height: 36px; padding: 0 16px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-radius: 8px; cursor: pointer; font-size: 14px;
+      transition: all 0.2s;
+    }
+    .btn:hover { border-color: var(--accent); color: #67E8F9; }
+    .btn.primary {
+      background: linear-gradient(90deg, #22D3EE, #0EA5E9);
+      border: none; color: #03202A; font-weight: 600;
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.3);
+    }
+    .btn.primary:hover { box-shadow: 0 6px 22px rgba(34, 211, 238, 0.45); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* 表格 */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .data-table th, .data-table td {
+      padding: 11px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); text-align: left;
+    }
+    .data-table th {
+      background: rgba(255, 255, 255, 0.035); color: var(--text-dim);
+      font-weight: 600; font-size: 13px; letter-spacing: 0.5px;
+    }
+    .data-table tbody tr { transition: background 0.15s; }
+    .data-table tbody tr:hover { background: rgba(34, 211, 238, 0.05); }
+    .empty-cell { text-align: center; color: var(--text-dim); padding: 40px 0; }
+
+    /* 状态标签(暗色调适配) */
+    .status-tag { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; border: 1px solid transparent; }
+    .status-tag.on, .status-tag.st-NORMAL, .status-tag.st-OFFER, .status-tag.st-PAID { background: rgba(52, 211, 153, 0.13); color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
+    .status-tag.off, .status-tag.st-ABSENT, .status-tag.st-REJECTED { background: rgba(248, 113, 113, 0.13); color: var(--danger); border-color: rgba(248, 113, 113, 0.4); }
+    .status-tag.st-LATE, .status-tag.st-EARLY, .status-tag.st-UNPAID, .status-tag.st-INTERVIEW { background: rgba(251, 191, 36, 0.13); color: var(--warn); border-color: rgba(251, 191, 36, 0.4); }
+    .status-tag.st-LEAVE, .status-tag.st-PENDING { background: rgba(96, 165, 250, 0.13); color: var(--info); border-color: rgba(96, 165, 250, 0.4); }
+
+    .actual-cell { font-weight: 700; color: #67E8F9; font-family: "Fira Code", monospace; }
+    .actual-preview { margin-top: 14px; font-size: 14px; color: var(--text); }
+    .actual-preview b { color: #67E8F9; font-size: 17px; font-family: "Fira Code", monospace; }
+
+    .role-badge {
+      display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
+      background: rgba(34, 211, 238, 0.13); border: 1px solid rgba(34, 211, 238, 0.45); color: #67E8F9;
+    }
+    .role-badge.plain { background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.35); color: var(--text-dim); }
+
+    .form-message { margin-bottom: 12px; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+    .form-message.error { background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .form-message.success { background: rgba(52, 211, 153, 0.12); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.35); }
+
+    .dash-hello { margin-bottom: 16px; min-height: 0; padding-bottom: 16px; }
+    .dash-hello h2 { border-bottom: none; padding-bottom: 0; }
+    .dash-date { color: var(--text-dim); font-size: 13px; margin-top: 4px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+    .stat-card {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 32px rgba(2, 8, 23, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(2, 8, 23, 0.45); border-color: rgba(34, 211, 238, 0.4); }
+    .stat-icon {
+      width: 46px; height: 46px; border-radius: 12px; flex: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stat-icon svg { width: 24px; height: 24px; }
+    .stat-num { font-size: 26px; font-weight: 700; font-family: "Fira Code", monospace; }
+    .stat-label { margin-top: 4px; color: var(--text-dim); font-size: 13px; }
+    .dash-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .dash-title { font-size: 15px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--card-border); }
+    .chart-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+    .chart-box { height: 240px; }
+
+    .ring-wrap { display: flex; align-items: center; gap: 16px; padding-top: 10px; }
+    .ring {
+      width: 104px; height: 104px; border-radius: 50%; flex: none;
+      background: conic-gradient(#34D399 var(--p, 0%), rgba(148, 163, 184, 0.18) 0);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .ring::after {
+      content: '';
+      position: absolute;
+      width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.96);
+    }
+    .ring-num {
+      position: relative; z-index: 1;
+      font-family: "Fira Code", monospace; font-size: 19px; font-weight: 700; color: var(--ok);
+    }
+    .ring-info .r-line { font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+    .ring-info .r-line b { color: var(--text); font-family: "Fira Code", monospace; }
+
+    .att-summary { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .ring-sm { width: 64px; height: 64px; }
+    .ring-sm::after { width: 46px; height: 46px; }
+    .ring-num-sm { font-size: 14px; }
+    .att-summary-text { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+    .att-summary-sub { font-size: 12px; color: var(--text-dim); }
+
+    .emp-avatar {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, #22D3EE, #0EA5E9);
+      color: #03202A; font-size: 12px; font-weight: 700;
+      margin-right: 8px; vertical-align: middle;
+    }
+
+    .filter-date, .filter-select {
+      height: 36px; padding: 0 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; font-size: 14px;
+      background: rgba(2, 8, 23, 0.5); color: var(--text);
+      color-scheme: dark;
+    }
+    .filter-date:focus, .filter-select:focus { border-color: var(--accent); outline: none; }
+    .date-sep { color: var(--text-dim); font-size: 13px; }
+
+    .op-link { color: var(--accent); text-decoration: none; margin-right: 12px; cursor: pointer; transition: color 0.15s; }
+    .op-link:hover { color: #A5F3FC; }
+    .op-link.danger { color: var(--danger); }
+    .op-link.danger:hover { color: #FCA5A5; }
+
+    .pagination { display: flex; align-items: center; gap: 12px; margin-top: 16px; justify-content: flex-end; }
+    .page-info { font-size: 13px; color: var(--text-dim); }
+
+    /* 弹窗 */
+    .modal-mask {
+      position: fixed; inset: 0;
+      background: rgba(2, 8, 23, 0.6);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal {
+      width: 560px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 14px; padding: 24px 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .form-item label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+    .form-item input, .form-item select {
+      width: 100%; height: 36px; padding: 0 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; font-size: 14px;
+      background: rgba(2, 8, 23, 0.55); color: var(--text);
+      color-scheme: dark;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-item input::placeholder { color: rgba(100, 116, 139, 0.7); }
+    .form-item input:focus, .form-item select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); outline: none; }
+    .form-item textarea {
+      width: 100%; min-height: 72px; padding: 8px 10px; resize: vertical;
+      border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; font-size: 14px; font-family: inherit;
+      background: rgba(2, 8, 23, 0.55); color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-item textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); outline: none; }
+    .form-error {
+      margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+      background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部栏 -->
+    <header class="header">
+      <div class="logo">人事管理系统</div>
+      <div class="user">
+        <div class="notif-wrap">
+          <div class="bell" @click.stop="toggleNotif" title="通知中心">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span v-if="notif.unread > 0" class="notif-badge">{{ notif.unread > 99 ? '99+' : notif.unread }}</span>
+          </div>
+          <transition name="drop">
+            <div v-if="notif.open" class="notif-panel">
+              <div class="notif-head">
+                <span>通知中心</span>
+                <a v-if="notif.unread > 0" class="op-link" href="javascript:;" @click="markAllNotifRead">全部已读</a>
+              </div>
+              <div v-if="notif.list.length === 0" class="notif-empty">暂无通知</div>
+              <div v-for="n in notif.list" :key="n.id" class="notif-item" :class="{ unread: n.isRead === 0 }">
+                <div class="notif-item-body" @click="markNotifRead(n)">
+                  <div class="notif-title">{{ n.title }}<span v-if="n.isRead === 0" class="unread-dot"></span></div>
+                  <div class="notif-content">{{ n.content }}</div>
+                  <div class="notif-time">{{ (n.createTime || '').replace('T', ' ').substring(0, 16) }}</div>
+                </div>
+                <a class="notif-del" href="javascript:;" title="删除" @click.stop="deleteNotif(n)">×</a>
+              </div>
+            </div>
+          </transition>
+        </div>
+        <div class="user-trigger" @click.stop="userMenuOpen = !userMenuOpen">
+          <span class="avatar">{{ avatarChar }}</span>
+          <span class="user-name">{{ userDisplay }}</span>
+          <span v-if="user && user.role === 'SUPER_ADMIN'" class="role-badge">超级管理员</span>
+          <span class="caret" :class="{ open: userMenuOpen }">▾</span>
+        </div>
+        <transition name="drop">
+          <div v-if="userMenuOpen" class="user-menu">
+            <div class="user-menu-item" @click="openProfile">个人信息</div>
+            <div class="user-menu-item" @click="goChangePwd">修改密码</div>
+            <div class="user-menu-divider"></div>
+            <div class="user-menu-item danger" @click="logout">退出登录</div>
+          </div>
+        </transition>
+      </div>
+    </header>
+
+    <div class="body">
+      <!-- 侧边导航 -->
+      <aside class="sidebar">
+        <div
+          v-for="item in menus"
+          :key="item.key"
+          class="menu-item"
+          :class="{ active: currentMenu === item.key }"
+          @click="currentMenu = item.key"
+        >
+          <svg class="mi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="item.icon"/></svg>
+          <span>{{ item.title }}</span>
+          <span v-if="item.key === 'recruit' && dash.recruitingCount > 0" class="menu-badge">{{ dash.recruitingCount }}</span>
+        </div>
+      </aside>
+
+      <!-- 主内容区 -->
+      <main class="main">
+        <!-- 工作台 -->
+        <div v-if="currentMenu === 'dashboard'">
+          <div class="page-card dash-hello">
+            <h2>{{ userDisplay }}，欢迎使用人事管理系统</h2>
+            <p class="dash-date">{{ todayText }}</p>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card clickable" v-for="c in dashCards" :key="c.label" @click="goMenu(c.key)">
+              <div class="stat-icon" :style="{ background: c.color }">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#0B1120" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="c.icon"/></svg>
+              </div>
+              <div>
+                <div class="stat-num" :style="{ color: c.color }">{{ c.value }}</div>
+                <div class="stat-label">{{ c.label }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-grid">
+            <div class="page-card">
+              <h3 class="dash-title">部门人员分布</h3>
+              <div id="chartDept" class="chart-box"></div>
+            </div>
+            <div class="page-card">
+              <h3 class="dash-title">近 7 日考勤</h3>
+              <div id="chartAtt" class="chart-box"></div>
+            </div>
+            <div class="page-card">
+              <h3 class="dash-title">候选人状态</h3>
+              <div id="chartCand" class="chart-box"></div>
+            </div>
+            <div class="page-card">
+              <h3 class="dash-title">本月考勤正常率</h3>
+              <div class="ring-wrap">
+                <div class="ring" :style="{ '--p': attNormalRatePct + '%' }"><span class="ring-num">{{ attNormalRatePct }}%</span></div>
+                <div class="ring-info">
+                  <div class="r-line">本月打卡 <b>{{ dash.monthAttendanceTotal }}</b> 条</div>
+                  <div class="r-line">其中异常 <b>{{ dash.monthAttendanceAbnormal }}</b> 条</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dash-panels">
+            <div class="page-card">
+              <h3 class="dash-title">最新员工</h3>
+              <table class="data-table">
+                <thead><tr><th>姓名</th><th>部门</th><th>职位</th><th>入职日期</th></tr></thead>
+                <tbody>
+                  <tr v-for="e in dash.latestEmployees" :key="e.id">
+                    <td><span class="emp-avatar">{{ e.name ? e.name.charAt(0) : '' }}</span>{{ e.name }}</td>
+                    <td>{{ e.department }}</td>
+                    <td>{{ e.position }}</td>
+                    <td>{{ e.hireDate }}</td>
+                  </tr>
+                  <tr v-if="dash.latestEmployees.length === 0"><td colspan="4" class="empty-cell">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="page-card">
+              <h3 class="dash-title">招聘动态</h3>
+              <table class="data-table">
+                <thead><tr><th>姓名</th><th>应聘职位</th><th>状态</th><th>应聘日期</th></tr></thead>
+                <tbody>
+                  <tr v-for="c in dash.latestCandidates" :key="c.id">
+                    <td>{{ c.name }}</td>
+                    <td>{{ c.applyPosition }}</td>
+                    <td><span class="status-tag" :class="'st-' + c.status">{{ candStatusText(c.status) }}</span></td>
+                    <td>{{ c.applyDate }}</td>
+                  </tr>
+                  <tr v-if="dash.latestCandidates.length === 0"><td colspan="4" class="empty-cell">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 员工管理 -->
+        <div v-else-if="currentMenu === 'employee'" class="page-card">
+          <h2>员工管理</h2>
+          <div class="toolbar">
+            <input v-model.trim="emp.keyword" class="search-input" placeholder="搜索姓名 / 部门 / 职位" @keyup.enter="loadEmployees(1)">
+            <button class="btn" @click="loadEmployees(1)">搜索</button>
+            <button class="btn" @click="exportEmployees">导出 CSV</button>
+            <button class="btn primary" @click="openEmpForm()">+ 新增员工</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>姓名</th><th>性别</th><th>手机号</th><th>部门</th><th>职位</th><th>入职日期</th><th>状态</th><th>用工类型</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="e in emp.list" :key="e.id">
+                <td>{{ e.id }}</td>
+                <td><span class="emp-avatar">{{ e.name ? e.name.charAt(0) : '' }}</span>{{ e.name }}</td>
+                <td>{{ e.gender }}</td>
+                <td>{{ e.phone }}</td>
+                <td>{{ e.department }}</td>
+                <td>{{ e.position }}</td>
+                <td>{{ e.hireDate }}</td>
+                <td><span class="status-tag" :class="e.status === 1 ? 'on' : 'off'">{{ e.status === 1 ? '在职' : '离职' }}</span></td>
+                <td><span class="status-tag" :class="e.employmentType === 'PROBATION' ? 'st-UNPAID' : 'st-NORMAL'">{{ e.employmentType === 'PROBATION' ? '试用' : '正式' }}</span></td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openEmpForm(e)">编辑</a>
+                  <a v-if="e.employmentType === 'PROBATION'" class="op-link" href="javascript:;" @click="regularizeEmployee(e)">转正</a>
+                  <a class="op-link danger" href="javascript:;" @click="deleteEmployee(e)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="emp.list.length === 0"><td colspan="10" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="emp.page <= 1" @click="loadEmployees(emp.page - 1)">上一页</button>
+            <span class="page-info">第 {{ emp.page }} 页 / 共 {{ empTotalPages }} 页（{{ emp.total }} 条）</span>
+            <button class="btn" :disabled="emp.page >= empTotalPages" @click="loadEmployees(emp.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 部门管理 -->
+        <div v-else-if="currentMenu === 'department'" class="page-card">
+          <h2>部门管理</h2>
+          <div class="toolbar">
+            <input v-model.trim="dept.keyword" class="search-input" placeholder="搜索部门名称" @keyup.enter="loadDepartments(1)">
+            <button class="btn" @click="loadDepartments(1)">搜索</button>
+            <button class="btn primary" @click="openDeptForm()">+ 新增部门</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>部门名称</th><th>描述</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="d in dept.list" :key="d.id">
+                <td>{{ d.id }}</td>
+                <td>{{ d.name }}</td>
+                <td>{{ d.description }}</td>
+                <td>{{ d.createTime ? d.createTime.replace('T', ' ') : '' }}</td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openDeptForm(d)">编辑</a>
+                  <a class="op-link danger" href="javascript:;" @click="deleteDepartment(d)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="dept.list.length === 0"><td colspan="5" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="dept.page <= 1" @click="loadDepartments(dept.page - 1)">上一页</button>
+            <span class="page-info">第 {{ dept.page }} 页 / 共 {{ deptTotalPages }} 页（{{ dept.total }} 条）</span>
+            <button class="btn" :disabled="dept.page >= deptTotalPages" @click="loadDepartments(dept.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 考勤管理 -->
+        <div v-else-if="currentMenu === 'attendance'" class="page-card">
+          <h2>考勤管理</h2>
+          <div class="att-summary">
+            <div class="ring ring-sm" :style="{ '--p': attNormalRatePct + '%' }"><span class="ring-num ring-num-sm">{{ attNormalRatePct }}%</span></div>
+            <div class="att-summary-text">
+              <span>本月考勤正常率</span>
+              <span class="att-summary-sub">打卡 {{ dash.monthAttendanceTotal }} 条 · 异常 {{ dash.monthAttendanceAbnormal }} 条</span>
+            </div>
+          </div>
+          <div class="toolbar">
+            <input v-model.trim="att.employeeKeyword" class="search-input" placeholder="员工姓名" @keyup.enter="loadAttendance(1)">
+            <input v-model="att.startDate" type="date" class="filter-date">
+            <span class="date-sep">至</span>
+            <input v-model="att.endDate" type="date" class="filter-date">
+            <select v-model="att.status" class="filter-select">
+              <option value="">全部状态</option>
+              <option value="NORMAL">正常</option>
+              <option value="LATE">迟到</option>
+              <option value="EARLY">早退</option>
+              <option value="ABSENT">缺勤</option>
+              <option value="LEAVE">请假</option>
+            </select>
+            <button class="btn" @click="loadAttendance(1)">查询</button>
+            <button class="btn" @click="exportAttendance">导出 CSV</button>
+            <button class="btn primary" @click="openAttForm()">+ 新增考勤</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>员工</th><th>日期</th><th>签到</th><th>签退</th><th>状态</th><th>备注</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="a in att.list" :key="a.id">
+                <td>{{ a.id }}</td>
+                <td>{{ a.employeeName || ('#' + a.employeeId) }}</td>
+                <td>{{ a.attendanceDate }}</td>
+                <td>{{ a.checkInTime || '—' }}</td>
+                <td>{{ a.checkOutTime || '—' }}</td>
+                <td><span class="status-tag" :class="'st-' + a.status">{{ attStatusText(a.status) }}</span></td>
+                <td>{{ a.remark }}</td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openAttForm(a)">编辑</a>
+                  <a class="op-link danger" href="javascript:;" @click="deleteAttendance(a)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="att.list.length === 0"><td colspan="8" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="att.page <= 1" @click="loadAttendance(att.page - 1)">上一页</button>
+            <span class="page-info">第 {{ att.page }} 页 / 共 {{ attTotalPages }} 页（{{ att.total }} 条）</span>
+            <button class="btn" :disabled="att.page >= attTotalPages" @click="loadAttendance(att.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 职位管理 -->
+        <div v-else-if="currentMenu === 'position'" class="page-card">
+          <h2>职位管理</h2>
+          <div class="toolbar">
+            <input v-model.trim="pos.keyword" class="search-input" placeholder="搜索职位名称" @keyup.enter="loadPositions(1)">
+            <button class="btn" @click="loadPositions(1)">搜索</button>
+            <button class="btn primary" @click="openPosForm()">+ 新增职位</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>职位名称</th><th>描述</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in pos.list" :key="p.id">
+                <td>{{ p.id }}</td>
+                <td>{{ p.name }}</td>
+                <td>{{ p.description }}</td>
+                <td>{{ p.createTime ? p.createTime.replace('T', ' ') : '' }}</td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openPosForm(p)">编辑</a>
+                  <a class="op-link danger" href="javascript:;" @click="deletePosition(p)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="pos.list.length === 0"><td colspan="5" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="pos.page <= 1" @click="loadPositions(pos.page - 1)">上一页</button>
+            <span class="page-info">第 {{ pos.page }} 页 / 共 {{ posTotalPages }} 页（{{ pos.total }} 条）</span>
+            <button class="btn" :disabled="pos.page >= posTotalPages" @click="loadPositions(pos.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 薪资管理 -->
+        <div v-else-if="currentMenu === 'salary'" class="page-card">
+          <h2>薪资管理</h2>
+          <div class="toolbar">
+            <input v-model.trim="sal.employeeKeyword" class="search-input" placeholder="员工姓名" @keyup.enter="loadSalaries(1)">
+            <input v-model="sal.month" type="month" class="filter-date">
+            <select v-model="sal.status" class="filter-select">
+              <option value="">全部状态</option>
+              <option value="UNPAID">未发放</option>
+              <option value="PAID">已发放</option>
+            </select>
+            <button class="btn" @click="loadSalaries(1)">查询</button>
+            <button class="btn" @click="exportSalaries">导出 CSV</button>
+            <button class="btn primary" @click="openSalForm()">+ 新增工资</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>员工</th><th>部门</th><th>月份</th><th>基本工资</th><th>奖金</th><th>扣款</th><th>实发工资</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in sal.list" :key="s.id">
+                <td>{{ s.id }}</td>
+                <td>{{ s.employeeName || ('#' + s.employeeId) }}</td>
+                <td>{{ s.employeeDepartment || '—' }}</td>
+                <td>{{ s.salaryMonth }}</td>
+                <td>{{ fmtMoney(s.baseSalary) }}</td>
+                <td>{{ fmtMoney(s.bonus) }}</td>
+                <td>{{ fmtMoney(s.deduction) }}</td>
+                <td class="actual-cell">{{ fmtMoney(s.actualSalary) }}</td>
+                <td><span class="status-tag" :class="'st-' + s.status">{{ salStatusText(s.status) }}</span></td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openSalForm(s)">编辑</a>
+                  <a class="op-link danger" href="javascript:;" @click="deleteSalary(s)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="sal.list.length === 0"><td colspan="10" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="sal.page <= 1" @click="loadSalaries(sal.page - 1)">上一页</button>
+            <span class="page-info">第 {{ sal.page }} 页 / 共 {{ salTotalPages }} 页（{{ sal.total }} 条）</span>
+            <button class="btn" :disabled="sal.page >= salTotalPages" @click="loadSalaries(sal.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 招聘管理 -->
+        <div v-else-if="currentMenu === 'recruit'" class="page-card">
+          <h2>招聘管理</h2>
+          <div class="toolbar">
+            <input v-model.trim="cand.keyword" class="search-input" placeholder="搜索姓名 / 应聘职位" @keyup.enter="loadCandidates(1)">
+            <select v-model="cand.status" class="filter-select">
+              <option value="">全部状态</option>
+              <option value="PENDING">待筛选</option>
+              <option value="INTERVIEW">面试中</option>
+              <option value="OFFER">已录用</option>
+              <option value="REJECTED">已淘汰</option>
+            </select>
+            <button class="btn" @click="loadCandidates(1)">查询</button>
+            <button class="btn" @click="exportCandidates">导出 CSV</button>
+            <button class="btn primary" @click="openCandForm()">+ 新增候选人</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>姓名</th><th>电话</th><th>应聘职位</th><th>渠道</th><th>应聘日期</th><th>状态</th><th>备注</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in cand.list" :key="c.id">
+                <td>{{ c.id }}</td>
+                <td>{{ c.name }}</td>
+                <td>{{ c.phone }}</td>
+                <td>{{ c.applyPosition }}</td>
+                <td>{{ c.source }}</td>
+                <td>{{ c.applyDate }}</td>
+                <td><span class="status-tag" :class="'st-' + c.status">{{ candStatusText(c.status) }}</span></td>
+                <td>{{ c.remark }}</td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openCandForm(c)">编辑</a>
+                  <a class="op-link danger" href="javascript:;" @click="deleteCandidate(c)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="cand.list.length === 0"><td colspan="9" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="cand.page <= 1" @click="loadCandidates(cand.page - 1)">上一页</button>
+            <span class="page-info">第 {{ cand.page }} 页 / 共 {{ candTotalPages }} 页（{{ cand.total }} 条）</span>
+            <button class="btn" :disabled="cand.page >= candTotalPages" @click="loadCandidates(cand.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 系统设置 -->
+        <div v-else-if="currentMenu === 'setting'" class="page-card">
+          <h2>系统设置</h2>
+          <div v-if="user && user.role !== 'SUPER_ADMIN'" class="form-message error">仅超级管理员可管理账号</div>
+          <template v-else>
+            <div class="toolbar">
+              <input v-model.trim="set.keyword" class="search-input" placeholder="搜索用户名 / 姓名" @keyup.enter="loadUsers(1)">
+              <button class="btn" @click="loadUsers(1)">搜索</button>
+              <button class="btn primary" @click="openUserForm()">+ 新增账号</button>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="u in set.list" :key="u.id">
+                  <td>{{ u.id }}</td>
+                  <td>{{ u.username }}</td>
+                  <td>{{ u.realName }}</td>
+                  <td><span class="role-badge" :class="{ plain: u.role !== 'SUPER_ADMIN' }">{{ userRoleText(u.role) }}</span></td>
+                  <td><span class="status-tag" :class="u.status === 1 ? 'on' : 'off'">{{ u.status === 1 ? '启用' : '禁用' }}</span></td>
+                  <td>{{ u.createTime ? u.createTime.replace('T', ' ') : '' }}</td>
+                  <td>
+                    <a class="op-link" href="javascript:;" @click="openUserForm(u)">编辑</a>
+                    <a class="op-link" href="javascript:;" @click="openReset(u)">重置密码</a>
+                    <a v-if="user && u.id !== user.id" class="op-link" href="javascript:;" @click="toggleUserStatus(u)">{{ u.status === 1 ? '禁用' : '启用' }}</a>
+                    <a v-if="user && u.id !== user.id" class="op-link danger" href="javascript:;" @click="deleteUser(u)">删除</a>
+                  </td>
+                </tr>
+                <tr v-if="set.list.length === 0"><td colspan="7" class="empty-cell">暂无数据</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination">
+              <button class="btn" :disabled="set.page <= 1" @click="loadUsers(set.page - 1)">上一页</button>
+              <span class="page-info">第 {{ set.page }} 页 / 共 {{ setTotalPages }} 页（{{ set.total }} 条）</span>
+              <button class="btn" :disabled="set.page >= setTotalPages" @click="loadUsers(set.page + 1)">下一页</button>
+            </div>
+          </template>
+        </div>
+
+        <!-- 其他模块占位 -->
+        <div v-else class="page-card">
+          <h2>{{ activeTitle }}</h2>
+          <p class="placeholder">「{{ activeTitle }}」模块内容区域，功能待开发。</p>
+        </div>
+      </main>
+    </div>
+
+    <!-- 员工编辑弹窗 -->
+    <div v-if="emp.showForm" class="modal-mask" @click.self="closeEmpForm">
+      <div class="modal">
+        <div class="modal-title">{{ emp.editingId ? '编辑员工' : '新增员工' }}</div>
+        <div v-if="emp.formError" class="form-error">{{ emp.formError }}</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>姓名 *</label>
+            <input v-model.trim="emp.form.name" placeholder="请输入姓名">
+          </div>
+          <div class="form-item">
+            <label>性别</label>
+            <select v-model="emp.form.gender">
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>手机号</label>
+            <input v-model.trim="emp.form.phone" placeholder="请输入手机号">
+          </div>
+          <div class="form-item">
+            <label>邮箱</label>
+            <input v-model.trim="emp.form.email" placeholder="请输入邮箱">
+          </div>
+          <div class="form-item">
+            <label>部门</label>
+            <input v-model.trim="emp.form.department" list="deptOptions" placeholder="选择或输入部门">
+            <datalist id="deptOptions">
+              <option v-for="d in deptOptions" :key="d.id" :value="d.name"></option>
+            </datalist>
+          </div>
+          <div class="form-item">
+            <label>职位</label>
+            <input v-model.trim="emp.form.position" list="posOptions" placeholder="选择或输入职位">
+            <datalist id="posOptions">
+              <option v-for="p in posOptions" :key="p.id" :value="p.name"></option>
+            </datalist>
+          </div>
+          <div class="form-item">
+            <label>入职日期</label>
+            <input v-model="emp.form.hireDate" type="date">
+          </div>
+          <div class="form-item">
+            <label>状态</label>
+            <select v-model.number="emp.form.status">
+              <option :value="1">在职</option>
+              <option :value="0">离职</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>用工类型</label>
+            <select v-model="emp.form.employmentType">
+              <option value="FORMAL">正式</option>
+              <option value="PROBATION">试用</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeEmpForm">取消</button>
+          <button class="btn primary" :disabled="emp.saving" @click="submitEmpForm">{{ emp.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+    <!-- 部门编辑弹窗 -->
+    <div v-if="dept.showForm" class="modal-mask" @click.self="closeDeptForm">
+      <div class="modal">
+        <div class="modal-title">{{ dept.editingId ? '编辑部门' : '新增部门' }}</div>
+        <div v-if="dept.formError" class="form-error">{{ dept.formError }}</div>
+        <div class="form-item">
+          <label>部门名称 *</label>
+          <input v-model.trim="dept.form.name" placeholder="请输入部门名称">
+        </div>
+        <div class="form-item">
+          <label>部门描述</label>
+          <textarea v-model.trim="dept.form.description" placeholder="选填"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeDeptForm">取消</button>
+          <button class="btn primary" :disabled="dept.saving" @click="submitDeptForm">{{ dept.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 考勤编辑弹窗 -->
+    <div v-if="att.showForm" class="modal-mask" @click.self="closeAttForm">
+      <div class="modal">
+        <div class="modal-title">{{ att.editingId ? '编辑考勤' : '新增考勤' }}</div>
+        <div v-if="att.formError" class="form-error">{{ att.formError }}</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>员工 *</label>
+            <select v-model.number="att.form.employeeId">
+              <option :value="0" disabled>请选择员工</option>
+              <option v-for="e in empOptions" :key="e.id" :value="e.id">{{ e.name }}</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>考勤日期 *</label>
+            <input v-model="att.form.attendanceDate" type="date">
+          </div>
+          <div class="form-item">
+            <label>签到时间</label>
+            <input v-model="att.form.checkInTime" type="time">
+          </div>
+          <div class="form-item">
+            <label>签退时间</label>
+            <input v-model="att.form.checkOutTime" type="time">
+          </div>
+          <div class="form-item">
+            <label>状态</label>
+            <select v-model="att.form.status">
+              <option value="NORMAL">正常</option>
+              <option value="LATE">迟到</option>
+              <option value="EARLY">早退</option>
+              <option value="ABSENT">缺勤</option>
+              <option value="LEAVE">请假</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>备注</label>
+            <input v-model.trim="att.form.remark" placeholder="选填">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeAttForm">取消</button>
+          <button class="btn primary" :disabled="att.saving" @click="submitAttForm">{{ att.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 职位编辑弹窗 -->
+    <div v-if="pos.showForm" class="modal-mask" @click.self="closePosForm">
+      <div class="modal">
+        <div class="modal-title">{{ pos.editingId ? '编辑职位' : '新增职位' }}</div>
+        <div v-if="pos.formError" class="form-error">{{ pos.formError }}</div>
+        <div class="form-item">
+          <label>职位名称 *</label>
+          <input v-model.trim="pos.form.name" placeholder="请输入职位名称">
+        </div>
+        <div class="form-item">
+          <label>职位描述</label>
+          <textarea v-model.trim="pos.form.description" placeholder="选填"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closePosForm">取消</button>
+          <button class="btn primary" :disabled="pos.saving" @click="submitPosForm">{{ pos.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 薪资编辑弹窗 -->
+    <div v-if="sal.showForm" class="modal-mask" @click.self="closeSalForm">
+      <div class="modal">
+        <div class="modal-title">{{ sal.editingId ? '编辑工资' : '新增工资' }}</div>
+        <div v-if="sal.formError" class="form-error">{{ sal.formError }}</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>员工 *</label>
+            <select v-model.number="sal.form.employeeId">
+              <option :value="0" disabled>请选择员工</option>
+              <option v-for="e in empOptions" :key="e.id" :value="e.id">{{ e.name }}</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>工资月份 *</label>
+            <input v-model="sal.form.salaryMonth" type="month">
+          </div>
+          <div class="form-item">
+            <label>基本工资 *</label>
+            <input v-model="sal.form.baseSalary" type="number" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-item">
+            <label>奖金</label>
+            <input v-model="sal.form.bonus" type="number" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-item">
+            <label>扣款</label>
+            <input v-model="sal.form.deduction" type="number" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-item">
+            <label>发放状态</label>
+            <select v-model="sal.form.status">
+              <option value="UNPAID">未发放</option>
+              <option value="PAID">已发放</option>
+            </select>
+          </div>
+          <div class="form-item" style="grid-column: 1 / -1;">
+            <label>备注</label>
+            <input v-model.trim="sal.form.remark" placeholder="选填">
+          </div>
+        </div>
+        <div class="actual-preview">实发工资：<b>{{ salActualPreview }}</b> 元（基本 + 奖金 - 扣款）</div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeSalForm">取消</button>
+          <button class="btn primary" :disabled="sal.saving" @click="submitSalForm">{{ sal.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 候选人编辑弹窗 -->
+    <div v-if="cand.showForm" class="modal-mask" @click.self="closeCandForm">
+      <div class="modal">
+        <div class="modal-title">{{ cand.editingId ? '编辑候选人' : '新增候选人' }}</div>
+        <div v-if="cand.formError" class="form-error">{{ cand.formError }}</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>姓名 *</label>
+            <input v-model.trim="cand.form.name" placeholder="请输入姓名">
+          </div>
+          <div class="form-item">
+            <label>电话</label>
+            <input v-model.trim="cand.form.phone" placeholder="请输入电话">
+          </div>
+          <div class="form-item">
+            <label>邮箱</label>
+            <input v-model.trim="cand.form.email" placeholder="请输入邮箱">
+          </div>
+          <div class="form-item">
+            <label>应聘职位</label>
+            <input v-model.trim="cand.form.applyPosition" list="candPosOptions" placeholder="选择或输入职位">
+            <datalist id="candPosOptions">
+              <option v-for="p in posOptions" :key="p.id" :value="p.name"></option>
+            </datalist>
+          </div>
+          <div class="form-item">
+            <label>应聘渠道</label>
+            <select v-model="cand.form.source">
+              <option value="">请选择</option>
+              <option value="官网">官网</option>
+              <option value="BOSS直聘">BOSS直聘</option>
+              <option value="智联招聘">智联招聘</option>
+              <option value="前程无忧">前程无忧</option>
+              <option value="内推">内推</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>应聘日期</label>
+            <input v-model="cand.form.applyDate" type="date">
+          </div>
+          <div class="form-item">
+            <label>状态</label>
+            <select v-model="cand.form.status">
+              <option value="PENDING">待筛选</option>
+              <option value="INTERVIEW">面试中</option>
+              <option value="OFFER">已录用</option>
+              <option value="REJECTED">已淘汰</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>备注</label>
+            <input v-model.trim="cand.form.remark" placeholder="选填">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeCandForm">取消</button>
+          <button class="btn primary" :disabled="cand.saving" @click="submitCandForm">{{ cand.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 账号编辑弹窗 -->
+    <div v-if="set.showForm" class="modal-mask" @click.self="closeUserForm">
+      <div class="modal">
+        <div class="modal-title">{{ set.editingId ? '编辑账号' : '新增账号' }}</div>
+        <div v-if="set.formError" class="form-error">{{ set.formError }}</div>
+        <div class="form-item" v-if="!set.editingId">
+          <label>用户名 *</label>
+          <input v-model.trim="set.form.username" placeholder="3-20 个字符">
+        </div>
+        <div class="form-item" v-if="!set.editingId">
+          <label>初始密码 *</label>
+          <input v-model="set.form.password" type="password" placeholder="6-50 个字符">
+        </div>
+        <div class="form-item">
+          <label>姓名</label>
+          <input v-model.trim="set.form.realName" placeholder="请输入姓名">
+        </div>
+        <div class="form-item">
+          <label>角色</label>
+          <select v-model="set.form.role" :disabled="set.editingId === (user && user.id)">
+            <option value="USER">普通用户</option>
+            <option value="SUPER_ADMIN">超级管理员</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeUserForm">取消</button>
+          <button class="btn primary" :disabled="set.saving" @click="submitUserForm">{{ set.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 重置密码弹窗 -->
+    <div v-if="set.showReset" class="modal-mask" @click.self="closeReset">
+      <div class="modal">
+        <div class="modal-title">重置密码 - {{ set.resetName }}</div>
+        <div v-if="set.resetError" class="form-error">{{ set.resetError }}</div>
+        <div class="form-item">
+          <label>新密码 *</label>
+          <input v-model="set.resetPwd1" type="password" placeholder="6-50 个字符">
+        </div>
+        <div class="form-item">
+          <label>确认新密码 *</label>
+          <input v-model="set.resetPwd2" type="password" placeholder="再次输入新密码">
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeReset">取消</button>
+          <button class="btn primary" :disabled="set.resetSaving" @click="submitReset">{{ set.resetSaving ? '提交中...' : '确认重置' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 用户菜单点击外部关闭层 -->
+    <div v-if="userMenuOpen || notif.open" class="menu-overlay" @click="userMenuOpen = false; notif.open = false"></div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    // 通用列表加载: state 需含 list/total/page/size
+    async function crudLoad(state, api, page, extraParams) {
+      state.page = page;
+      try {
+        const qs = ['page=' + page, 'size=' + state.size].concat(extraParams || []).join('&');
+        const res = await authFetch(api + '?' + qs);
+        if (res.code === 200) {
+          state.list = res.data.list;
+          state.total = res.data.total;
+        } else {
+          alert(res.message || '加载失败');
+        }
+      } catch (e) {
+        console.warn('加载列表失败: ' + api, e);
+      }
+    }
+
+    // 通用删除(软删除): 删当前页最后一条自动回退页码, reload 为刷新回调
+    async function crudDelete(state, api, id, confirmText, reload) {
+      if (!confirm(confirmText)) return;
+      try {
+        const res = await authFetch(api + '/' + id, { method: 'DELETE' });
+        if (res.code === 200) {
+          const targetPage = (state.list.length === 1 && state.page > 1) ? state.page - 1 : state.page;
+          reload(targetPage);
+        } else {
+          alert(res.message || '删除失败');
+        }
+      } catch (e) {
+        console.warn('删除失败', e);
+      }
+    }
+
+    // 通用下拉选项取数
+    async function fetchOptions(api) {
+      try {
+        const res = await authFetch(api);
+        return res.data || [];
+      } catch (e) {
+        console.warn('加载选项失败: ' + api, e);
+        return [];
+      }
+    }
+
+    createApp({
+      data() {
+        return {
+          currentMenu: 'dashboard',
+          user: null,
+          userMenuOpen: false,
+          notif: { open: false, list: [], unread: 0 },
+          menus: [
+            { key: 'dashboard',  title: '工作台',   icon: 'M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 0h7v7h-7v-7z' },
+            { key: 'employee',   title: '员工管理', icon: 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8' },
+            { key: 'department', title: '部门管理', icon: 'M3 21h18 M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16 M9 8h2 M9 12h2 M9 16h2 M13 8h2 M13 12h2 M13 16h2' },
+            { key: 'position',   title: '职位管理', icon: 'M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2' },
+            { key: 'attendance', title: '考勤管理', icon: 'M8 2v4 M16 2v4 M3 8h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M9 14l2 2 4-4' },
+            { key: 'salary',     title: '薪资管理', icon: 'M12 2v20 M16.2 5.2C15 4 13.5 3.5 12 3.5c-3 0-5 1.5-5 3.5 0 4.5 10 3 10 7.5 0 2-2 3.5-5 3.5-1.5 0-3-.5-4.2-1.7' },
+            { key: 'recruit',    title: '招聘管理', icon: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 8v6 M23 11h-6' },
+            { key: 'setting',    title: '系统设置', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' }
+          ],
+          emp: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            keyword: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { name: '', gender: '男', phone: '', email: '', department: '', position: '', hireDate: '', status: 1, employmentType: 'FORMAL' },
+            formError: ''
+          },
+          dept: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            keyword: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { name: '', description: '' },
+            formError: ''
+          },
+          deptOptions: [],
+          att: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            employeeKeyword: '',
+            startDate: '',
+            endDate: '',
+            status: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { employeeId: 0, attendanceDate: '', checkInTime: '', checkOutTime: '', status: 'NORMAL', remark: '' },
+            formError: ''
+          },
+          empOptions: [],
+          pos: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            keyword: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { name: '', description: '' },
+            formError: ''
+          },
+          posOptions: [],
+          sal: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            employeeKeyword: '',
+            month: '',
+            status: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { employeeId: 0, salaryMonth: '', baseSalary: '', bonus: '', deduction: '', status: 'UNPAID', remark: '' },
+            formError: ''
+          },
+          cand: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            keyword: '',
+            status: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { name: '', phone: '', email: '', applyPosition: '', source: '', applyDate: '', status: 'PENDING', remark: '' },
+            formError: ''
+          },
+          set: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            keyword: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { username: '', password: '', realName: '', role: 'USER' },
+            formError: '',
+            showReset: false,
+            resetId: null,
+            resetName: '',
+            resetPwd1: '',
+            resetPwd2: '',
+            resetError: '',
+            resetSaving: false
+          },
+          dash: {
+            employeeCount: 0,
+            departmentCount: 0,
+            positionCount: 0,
+            monthAttendanceAbnormal: 0,
+            unpaidSalaryCount: 0,
+            recruitingCount: 0,
+            userCount: 0,
+            latestEmployees: [],
+            latestCandidates: []
+          }
+        };
+      },
+      computed: {
+        activeTitle() {
+          const item = this.menus.find(m => m.key === this.currentMenu);
+          return item ? item.title : '';
+        },
+        userDisplay() {
+          if (!this.user) return '';
+          return this.user.realName || this.user.username;
+        },
+        avatarChar() {
+          const d = this.userDisplay;
+          return d ? d.charAt(0) : 'U';
+        },
+        empTotalPages() {
+          return Math.max(1, Math.ceil(this.emp.total / this.emp.size));
+        },
+        deptTotalPages() {
+          return Math.max(1, Math.ceil(this.dept.total / this.dept.size));
+        },
+        attTotalPages() {
+          return Math.max(1, Math.ceil(this.att.total / this.att.size));
+        },
+        posTotalPages() {
+          return Math.max(1, Math.ceil(this.pos.total / this.pos.size));
+        },
+        salTotalPages() {
+          return Math.max(1, Math.ceil(this.sal.total / this.sal.size));
+        },
+        salActualPreview() {
+          const f = this.sal.form;
+          const val = (Number(f.baseSalary) || 0) + (Number(f.bonus) || 0) - (Number(f.deduction) || 0);
+          return val.toFixed(2);
+        },
+        candTotalPages() {
+          return Math.max(1, Math.ceil(this.cand.total / this.cand.size));
+        },
+        setTotalPages() {
+          return Math.max(1, Math.ceil(this.set.total / this.set.size));
+        },
+        todayText() {
+          const week = ['日', '一', '二', '三', '四', '五', '六'];
+          const d = new Date();
+          return '今天是 ' + d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日，星期' + week[d.getDay()];
+        },
+        dashCards() {
+          const usersIcon = 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8';
+          return [
+            { label: '员工总数', value: this.dash.employeeCount, color: '#60A5FA', icon: usersIcon, key: 'employee' },
+            { label: '部门总数', value: this.dash.departmentCount, color: '#A78BFA', icon: 'M3 21h18 M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16 M9 8h2 M9 12h2 M9 16h2 M13 8h2 M13 12h2 M13 16h2', key: 'department' },
+            { label: '本月考勤异常', value: this.dash.monthAttendanceAbnormal, color: '#FBBF24', icon: 'M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', key: 'attendance' },
+            { label: '待发工资', value: this.dash.unpaidSalaryCount, color: '#F87171', icon: 'M12 2v20 M16.2 5.2C15 4 13.5 3.5 12 3.5c-3 0-5 1.5-5 3.5 0 4.5 10 3 10 7.5 0 2-2 3.5-5 3.5-1.5 0-3-.5-4.2-1.7', key: 'salary' },
+            { label: '招聘进行中', value: this.dash.recruitingCount, color: '#22D3EE', icon: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 8v6 M23 11h-6', key: 'recruit' },
+            { label: '系统账号', value: this.dash.userCount, color: '#34D399', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', key: 'setting' }
+          ];
+        },
+        attNormalRatePct() {
+          const t = this.dash.monthAttendanceTotal || 0;
+          const a = this.dash.monthAttendanceAbnormal || 0;
+          if (t === 0) return 100;
+          return Math.round((t - a) / t * 100);
+        }
+      },
+      created() {
+        // 登录守卫: 无 token 直接跳回登录页
+        const token = sessionStorage.getItem('pms_token');
+        const cached = sessionStorage.getItem('pms_user');
+        if (!token || !cached) {
+          location.href = 'login.html';
+          return;
+        }
+        this.user = JSON.parse(cached);
+        // 后台校验 token 有效性, 失效则强制重新登录
+        authFetch('/api/auth/me')
+          .then(res => {
+            this.user = res.data;
+            sessionStorage.setItem('pms_user', JSON.stringify(res.data));
+          })
+          .catch(err => {
+            // authFetch 内部已处理 401 跳转; 网络错误时保留本地登录态, 便于离线查看骨架
+            if (err.message !== '登录已过期') {
+              console.warn('后端暂不可用, 使用本地登录态', err);
+            }
+          });
+        this.loadDashboard();
+        this.loadUnreadCount();
+      },
+      watch: {
+        currentMenu(key) {
+          this.loadUnreadCount();
+          if (key === 'employee') {
+            this.loadDeptOptions();
+            this.loadPosOptions();
+            this.loadEmployees(1);
+          } else if (key === 'dashboard') {
+            this.loadDashboard();
+          } else if (key === 'department') {
+            this.loadDepartments(1);
+          } else if (key === 'attendance') {
+            this.loadDashboard();
+            this.loadEmpOptions();
+            this.loadAttendance(1);
+          } else if (key === 'position') {
+            this.loadPositions(1);
+          } else if (key === 'salary') {
+            this.loadEmpOptions();
+            this.loadSalaries(1);
+          } else if (key === 'recruit') {
+            this.loadPosOptions();
+            this.loadCandidates(1);
+          } else if (key === 'setting') {
+            if (this.user && this.user.role === 'SUPER_ADMIN') {
+              this.loadUsers(1);
+            }
+          }
+        }
+      },
+      methods: {
+        logout() {
+          sessionStorage.removeItem('pms_token');
+          sessionStorage.removeItem('pms_user');
+          location.href = 'login.html';
+        },
+        openProfile() {
+          this.userMenuOpen = false;
+          location.href = 'profile.html';
+        },
+        goChangePwd() {
+          this.userMenuOpen = false;
+          location.href = 'profile.html#pwd';
+        },
+        goMenu(key) {
+          this.currentMenu = key;
+        },
+        async loadDashboard() {
+          try {
+            const res = await authFetch('/api/dashboard/summary');
+            if (res.code === 200) {
+              Object.assign(this.dash, res.data);
+              this.$nextTick(() => this.renderDashCharts());
+            }
+          } catch (e) {
+            console.warn('加载工作台数据失败', e);
+          }
+        },
+        renderDashCharts() {
+          if (typeof echarts === 'undefined') {
+            console.warn('ECharts 未加载, 跳过图表渲染');
+            return;
+          }
+          if (!this._dashCharts) this._dashCharts = {};
+          const make = (id, option) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (this._dashCharts[id]) {
+              this._dashCharts[id].dispose();
+            }
+            this._dashCharts[id] = echarts.init(el);
+            this._dashCharts[id].setOption(option);
+          };
+
+          const tooltipDark = { backgroundColor: 'rgba(15, 23, 42, 0.95)', borderColor: 'rgba(148, 163, 184, 0.25)', textStyle: { color: '#E2E8F0' } };
+          const axisLabelStyle = { color: '#94A3B8' };
+          const splitLineStyle = { lineStyle: { color: 'rgba(148, 163, 184, 0.12)' } };
+
+          const deptData = this.dash.deptDistribution || [];
+          make('chartDept', {
+            grid: { left: 40, right: 16, top: 20, bottom: 28 },
+            tooltip: tooltipDark,
+            xAxis: { type: 'category', data: deptData.map(d => d.name), axisLabel: axisLabelStyle, axisLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.3)' } } },
+            yAxis: { type: 'value', minInterval: 1, axisLabel: axisLabelStyle, splitLine: splitLineStyle },
+            series: [{ type: 'bar', data: deptData.map(d => d.value), barWidth: 26, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#67E8F9' }, { offset: 1, color: '#0EA5E9' }] }, borderRadius: [4, 4, 0, 0] } }]
+          });
+
+          const attData = this.dash.attendanceTrend || [];
+          make('chartAtt', {
+            grid: { left: 36, right: 16, top: 30, bottom: 28 },
+            tooltip: Object.assign({ trigger: 'axis' }, tooltipDark),
+            legend: { data: ['打卡记录', '异常'], top: 0, textStyle: { color: '#94A3B8', fontSize: 11 } },
+            xAxis: { type: 'category', data: attData.map(t => t.day), axisLabel: axisLabelStyle, axisLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.3)' } } },
+            yAxis: { type: 'value', minInterval: 1, axisLabel: axisLabelStyle, splitLine: splitLineStyle },
+            series: [
+              { name: '打卡记录', type: 'line', smooth: true, data: attData.map(t => t.total), lineStyle: { color: '#22D3EE' }, itemStyle: { color: '#22D3EE' }, areaStyle: { color: 'rgba(34, 211, 238, 0.15)' } },
+              { name: '异常', type: 'line', smooth: true, data: attData.map(t => t.abnormal), lineStyle: { color: '#F87171' }, itemStyle: { color: '#F87171' } }
+            ]
+          });
+
+          const statusNames = { PENDING: '待筛选', INTERVIEW: '面试中', OFFER: '已录用', REJECTED: '已淘汰' };
+          const candData = (this.dash.candidateStatus || []).map(c => ({ name: statusNames[c.status] || c.status, value: c.value }));
+          make('chartCand', {
+            tooltip: Object.assign({ trigger: 'item' }, tooltipDark),
+            legend: { bottom: 0, textStyle: { color: '#94A3B8', fontSize: 11 } },
+            color: ['#60A5FA', '#FBBF24', '#34D399', '#F87171'],
+            series: [{ type: 'pie', radius: ['42%', '68%'], center: ['50%', '42%'], itemStyle: { borderRadius: 4, borderColor: '#0F172A', borderWidth: 2 }, label: { show: false }, data: candData }]
+          });
+        },
+        async loadEmployees(page) {
+          await crudLoad(this.emp, '/api/employees', page, ['keyword=' + encodeURIComponent(this.emp.keyword)]);
+        },
+        openEmpForm(emp) {
+          this.emp.formError = '';
+          if (emp) {
+            this.emp.editingId = emp.id;
+            this.emp.form = {
+              name: emp.name,
+              gender: emp.gender || '男',
+              phone: emp.phone || '',
+              email: emp.email || '',
+              department: emp.department || '',
+              position: emp.position || '',
+              hireDate: emp.hireDate || '',
+              status: emp.status,
+              employmentType: emp.employmentType || 'FORMAL'
+            };
+          } else {
+            this.emp.editingId = null;
+            this.emp.form = { name: '', gender: '男', phone: '', email: '', department: '', position: '', hireDate: '', status: 1, employmentType: 'FORMAL' };
+          }
+          this.emp.showForm = true;
+        },
+        closeEmpForm() {
+          this.emp.showForm = false;
+        },
+        async submitEmpForm() {
+          const f = this.emp.form;
+          if (!f.name) {
+            this.emp.formError = '请输入姓名';
+            return;
+          }
+          this.emp.saving = true;
+          try {
+            const isEdit = !!this.emp.editingId;
+            const res = await authFetch('/api/employees' + (isEdit ? '/' + this.emp.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(f)
+            });
+            if (res.code === 200) {
+              this.emp.showForm = false;
+              this.loadEmployees(this.emp.page);
+            } else {
+              this.emp.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.emp.formError = '网络错误，请稍后重试';
+          } finally {
+            this.emp.saving = false;
+          }
+        },
+        async deleteEmployee(emp) {
+          await crudDelete(this.emp, '/api/employees', emp.id, '确定删除员工「' + emp.name + '」吗？', p => this.loadEmployees(p));
+        },
+        async loadDeptOptions() {
+          this.deptOptions = await fetchOptions('/api/departments/all');
+        },
+        async loadDepartments(page) {
+          await crudLoad(this.dept, '/api/departments', page, ['keyword=' + encodeURIComponent(this.dept.keyword)]);
+        },
+        openDeptForm(dept) {
+          this.dept.formError = '';
+          if (dept) {
+            this.dept.editingId = dept.id;
+            this.dept.form = { name: dept.name, description: dept.description || '' };
+          } else {
+            this.dept.editingId = null;
+            this.dept.form = { name: '', description: '' };
+          }
+          this.dept.showForm = true;
+        },
+        closeDeptForm() {
+          this.dept.showForm = false;
+        },
+        async submitDeptForm() {
+          if (!this.dept.form.name) {
+            this.dept.formError = '请输入部门名称';
+            return;
+          }
+          this.dept.saving = true;
+          try {
+            const isEdit = !!this.dept.editingId;
+            const res = await authFetch('/api/departments' + (isEdit ? '/' + this.dept.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(this.dept.form)
+            });
+            if (res.code === 200) {
+              this.dept.showForm = false;
+              this.loadDepartments(this.dept.page);
+            } else {
+              this.dept.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.dept.formError = '网络错误，请稍后重试';
+          } finally {
+            this.dept.saving = false;
+          }
+        },
+        async deleteDepartment(dept) {
+          await crudDelete(this.dept, '/api/departments', dept.id, '确定删除部门「' + dept.name + '」吗？', p => this.loadDepartments(p));
+        },
+        attStatusText(status) {
+          const map = { NORMAL: '正常', LATE: '迟到', EARLY: '早退', ABSENT: '缺勤', LEAVE: '请假' };
+          return map[status] || status;
+        },
+        async loadEmpOptions() {
+          this.empOptions = await fetchOptions('/api/employees/all');
+        },
+        async loadAttendance(page) {
+          const params = [];
+          if (this.att.employeeKeyword) params.push('employeeKeyword=' + encodeURIComponent(this.att.employeeKeyword));
+          if (this.att.startDate) params.push('startDate=' + this.att.startDate);
+          if (this.att.endDate) params.push('endDate=' + this.att.endDate);
+          if (this.att.status) params.push('status=' + this.att.status);
+          await crudLoad(this.att, '/api/attendance', page, params);
+        },
+        openAttForm(record) {
+          this.att.formError = '';
+          if (record) {
+            this.att.editingId = record.id;
+            this.att.form = {
+              employeeId: record.employeeId,
+              attendanceDate: record.attendanceDate || '',
+              checkInTime: record.checkInTime || '',
+              checkOutTime: record.checkOutTime || '',
+              status: record.status || 'NORMAL',
+              remark: record.remark || ''
+            };
+          } else {
+            this.att.editingId = null;
+            this.att.form = { employeeId: 0, attendanceDate: '', checkInTime: '', checkOutTime: '', status: 'NORMAL', remark: '' };
+          }
+          this.att.showForm = true;
+        },
+        closeAttForm() {
+          this.att.showForm = false;
+        },
+        async submitAttForm() {
+          const f = this.att.form;
+          if (!f.employeeId) {
+            this.att.formError = '请选择员工';
+            return;
+          }
+          if (!f.attendanceDate) {
+            this.att.formError = '请选择考勤日期';
+            return;
+          }
+          this.att.saving = true;
+          try {
+            const isEdit = !!this.att.editingId;
+            const body = Object.assign({}, f);
+            if (!body.checkInTime) body.checkInTime = null;
+            if (!body.checkOutTime) body.checkOutTime = null;
+            const res = await authFetch('/api/attendance' + (isEdit ? '/' + this.att.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (res.code === 200) {
+              this.att.showForm = false;
+              this.loadAttendance(this.att.page);
+            } else {
+              this.att.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.att.formError = '网络错误，请稍后重试';
+          } finally {
+            this.att.saving = false;
+          }
+        },
+        async deleteAttendance(record) {
+          await crudDelete(this.att, '/api/attendance', record.id, '确定删除这条考勤记录吗？', p => this.loadAttendance(p));
+        },
+        async loadPosOptions() {
+          this.posOptions = await fetchOptions('/api/positions/all');
+        },
+        async loadPositions(page) {
+          await crudLoad(this.pos, '/api/positions', page, ['keyword=' + encodeURIComponent(this.pos.keyword)]);
+        },
+        openPosForm(pos) {
+          this.pos.formError = '';
+          if (pos) {
+            this.pos.editingId = pos.id;
+            this.pos.form = { name: pos.name, description: pos.description || '' };
+          } else {
+            this.pos.editingId = null;
+            this.pos.form = { name: '', description: '' };
+          }
+          this.pos.showForm = true;
+        },
+        closePosForm() {
+          this.pos.showForm = false;
+        },
+        async submitPosForm() {
+          if (!this.pos.form.name) {
+            this.pos.formError = '请输入职位名称';
+            return;
+          }
+          this.pos.saving = true;
+          try {
+            const isEdit = !!this.pos.editingId;
+            const res = await authFetch('/api/positions' + (isEdit ? '/' + this.pos.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(this.pos.form)
+            });
+            if (res.code === 200) {
+              this.pos.showForm = false;
+              this.loadPositions(this.pos.page);
+            } else {
+              this.pos.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.pos.formError = '网络错误，请稍后重试';
+          } finally {
+            this.pos.saving = false;
+          }
+        },
+        async deletePosition(pos) {
+          await crudDelete(this.pos, '/api/positions', pos.id, '确定删除职位「' + pos.name + '」吗？', p => this.loadPositions(p));
+        },
+        fmtMoney(v) {
+          return (Number(v) || 0).toFixed(2);
+        },
+        salStatusText(status) {
+          const map = { UNPAID: '未发放', PAID: '已发放' };
+          return map[status] || status;
+        },
+        async loadSalaries(page) {
+          const params = [];
+          if (this.sal.employeeKeyword) params.push('employeeKeyword=' + encodeURIComponent(this.sal.employeeKeyword));
+          if (this.sal.month) params.push('month=' + this.sal.month);
+          if (this.sal.status) params.push('status=' + this.sal.status);
+          await crudLoad(this.sal, '/api/salaries', page, params);
+        },
+        openSalForm(record) {
+          this.sal.formError = '';
+          if (record) {
+            this.sal.editingId = record.id;
+            this.sal.form = {
+              employeeId: record.employeeId,
+              salaryMonth: record.salaryMonth || '',
+              baseSalary: record.baseSalary,
+              bonus: record.bonus,
+              deduction: record.deduction,
+              status: record.status || 'UNPAID',
+              remark: record.remark || ''
+            };
+          } else {
+            this.sal.editingId = null;
+            this.sal.form = { employeeId: 0, salaryMonth: '', baseSalary: '', bonus: '', deduction: '', status: 'UNPAID', remark: '' };
+          }
+          this.sal.showForm = true;
+        },
+        closeSalForm() {
+          this.sal.showForm = false;
+        },
+        async submitSalForm() {
+          const f = this.sal.form;
+          if (!f.employeeId) {
+            this.sal.formError = '请选择员工';
+            return;
+          }
+          if (!f.salaryMonth) {
+            this.sal.formError = '请选择工资月份';
+            return;
+          }
+          if (f.baseSalary === '' || Number(f.baseSalary) < 0) {
+            this.sal.formError = '请输入有效的基本工资';
+            return;
+          }
+          this.sal.saving = true;
+          try {
+            const isEdit = !!this.sal.editingId;
+            const body = {
+              employeeId: f.employeeId,
+              salaryMonth: f.salaryMonth,
+              baseSalary: Number(f.baseSalary),
+              bonus: Number(f.bonus) || 0,
+              deduction: Number(f.deduction) || 0,
+              status: f.status,
+              remark: f.remark
+            };
+            const res = await authFetch('/api/salaries' + (isEdit ? '/' + this.sal.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (res.code === 200) {
+              this.sal.showForm = false;
+              this.loadSalaries(this.sal.page);
+            } else {
+              this.sal.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.sal.formError = '网络错误，请稍后重试';
+          } finally {
+            this.sal.saving = false;
+          }
+        },
+        async deleteSalary(record) {
+          const label = (record.employeeName || ('#' + record.employeeId)) + ' ' + record.salaryMonth;
+          await crudDelete(this.sal, '/api/salaries', record.id, '确定删除「' + label + '」的工资记录吗？', p => this.loadSalaries(p));
+        },
+        candStatusText(status) {
+          const map = { PENDING: '待筛选', INTERVIEW: '面试中', OFFER: '已录用', REJECTED: '已淘汰' };
+          return map[status] || status;
+        },
+        async loadCandidates(page) {
+          const params = [];
+          if (this.cand.keyword) params.push('keyword=' + encodeURIComponent(this.cand.keyword));
+          if (this.cand.status) params.push('status=' + this.cand.status);
+          await crudLoad(this.cand, '/api/candidates', page, params);
+        },
+        openCandForm(record) {
+          this.cand.formError = '';
+          if (record) {
+            this.cand.editingId = record.id;
+            this.cand.form = {
+              name: record.name,
+              phone: record.phone || '',
+              email: record.email || '',
+              applyPosition: record.applyPosition || '',
+              source: record.source || '',
+              applyDate: record.applyDate || '',
+              status: record.status || 'PENDING',
+              remark: record.remark || ''
+            };
+          } else {
+            this.cand.editingId = null;
+            this.cand.form = { name: '', phone: '', email: '', applyPosition: '', source: '', applyDate: '', status: 'PENDING', remark: '' };
+          }
+          this.cand.showForm = true;
+        },
+        closeCandForm() {
+          this.cand.showForm = false;
+        },
+        async submitCandForm() {
+          if (!this.cand.form.name) {
+            this.cand.formError = '请输入姓名';
+            return;
+          }
+          this.cand.saving = true;
+          try {
+            const isEdit = !!this.cand.editingId;
+            const body = Object.assign({}, this.cand.form);
+            if (!body.applyDate) body.applyDate = null;
+            const res = await authFetch('/api/candidates' + (isEdit ? '/' + this.cand.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (res.code === 200) {
+              this.cand.showForm = false;
+              this.loadCandidates(this.cand.page);
+            } else {
+              this.cand.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.cand.formError = '网络错误，请稍后重试';
+          } finally {
+            this.cand.saving = false;
+          }
+        },
+        async deleteCandidate(record) {
+          await crudDelete(this.cand, '/api/candidates', record.id, '确定删除候选人「' + record.name + '」吗？', p => this.loadCandidates(p));
+        },
+        userRoleText(role) {
+          return role === 'SUPER_ADMIN' ? '超级管理员' : '普通用户';
+        },
+        async loadUsers(page) {
+          await crudLoad(this.set, '/api/users', page, ['keyword=' + encodeURIComponent(this.set.keyword)]);
+        },
+        openUserForm(u) {
+          this.set.formError = '';
+          if (u) {
+            this.set.editingId = u.id;
+            this.set.form = { username: u.username, password: '', realName: u.realName || '', role: u.role || 'USER' };
+          } else {
+            this.set.editingId = null;
+            this.set.form = { username: '', password: '', realName: '', role: 'USER' };
+          }
+          this.set.showForm = true;
+        },
+        closeUserForm() {
+          this.set.showForm = false;
+        },
+        async submitUserForm() {
+          const f = this.set.form;
+          const isEdit = !!this.set.editingId;
+          if (!isEdit && (!f.username || !f.password)) {
+            this.set.formError = '请输入用户名和初始密码';
+            return;
+          }
+          this.set.saving = true;
+          try {
+            const body = isEdit
+              ? { realName: f.realName, role: f.role }
+              : { username: f.username, password: f.password, realName: f.realName, role: f.role };
+            const res = await authFetch('/api/users' + (isEdit ? '/' + this.set.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (res.code === 200) {
+              this.set.showForm = false;
+              this.loadUsers(this.set.page);
+            } else {
+              this.set.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.set.formError = '网络错误，请稍后重试';
+          } finally {
+            this.set.saving = false;
+          }
+        },
+        openReset(u) {
+          this.set.resetId = u.id;
+          this.set.resetName = u.username;
+          this.set.resetPwd1 = '';
+          this.set.resetPwd2 = '';
+          this.set.resetError = '';
+          this.set.showReset = true;
+        },
+        closeReset() {
+          this.set.showReset = false;
+        },
+        async submitReset() {
+          if (!this.set.resetPwd1) {
+            this.set.resetError = '请输入新密码';
+            return;
+          }
+          if (this.set.resetPwd1 !== this.set.resetPwd2) {
+            this.set.resetError = '两次输入的密码不一致';
+            return;
+          }
+          this.set.resetSaving = true;
+          try {
+            const res = await authFetch('/api/users/' + this.set.resetId + '/password', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ password: this.set.resetPwd1 })
+            });
+            if (res.code === 200) {
+              this.set.showReset = false;
+              alert('密码已重置');
+            } else {
+              this.set.resetError = res.message || '重置失败';
+            }
+          } catch (e) {
+            this.set.resetError = '网络错误，请稍后重试';
+          } finally {
+            this.set.resetSaving = false;
+          }
+        },
+        async toggleUserStatus(u) {
+          const target = u.status === 1 ? 0 : 1;
+          const action = target === 0 ? '禁用' : '启用';
+          if (!confirm('确定' + action + '账号「' + u.username + '」吗？')) return;
+          try {
+            const res = await authFetch('/api/users/' + u.id + '/status', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: target })
+            });
+            if (res.code === 200) {
+              this.loadUsers(this.set.page);
+            } else {
+              alert(res.message || action + '失败');
+            }
+          } catch (e) {
+            console.warn(action + '失败', e);
+          }
+        },
+        exportEmployees() {
+          const q = this.emp.keyword ? '?keyword=' + encodeURIComponent(this.emp.keyword) : '';
+          downloadCsv('/api/employees/export' + q, '员工列表.csv');
+        },
+        exportAttendance() {
+          const params = [];
+          if (this.att.employeeKeyword) params.push('employeeKeyword=' + encodeURIComponent(this.att.employeeKeyword));
+          if (this.att.startDate) params.push('startDate=' + this.att.startDate);
+          if (this.att.endDate) params.push('endDate=' + this.att.endDate);
+          if (this.att.status) params.push('status=' + this.att.status);
+          downloadCsv('/api/attendance/export' + (params.length ? '?' + params.join('&') : ''), '考勤记录.csv');
+        },
+        exportSalaries() {
+          const params = [];
+          if (this.sal.employeeKeyword) params.push('employeeKeyword=' + encodeURIComponent(this.sal.employeeKeyword));
+          if (this.sal.month) params.push('month=' + this.sal.month);
+          if (this.sal.status) params.push('status=' + this.sal.status);
+          downloadCsv('/api/salaries/export' + (params.length ? '?' + params.join('&') : ''), '薪资记录.csv');
+        },
+        exportCandidates() {
+          const params = [];
+          if (this.cand.keyword) params.push('keyword=' + encodeURIComponent(this.cand.keyword));
+          if (this.cand.status) params.push('status=' + this.cand.status);
+          downloadCsv('/api/candidates/export' + (params.length ? '?' + params.join('&') : ''), '招聘候选人.csv');
+        },
+        async regularizeEmployee(emp) {
+          if (!confirm('确定将员工「' + emp.name + '」转正吗？')) return;
+          try {
+            const res = await authFetch('/api/employees/' + emp.id + '/regularize', { method: 'PUT' });
+            if (res.code === 200) {
+              this.loadEmployees(this.emp.page);
+              this.loadUnreadCount();
+            } else {
+              alert(res.message || '转正失败');
+            }
+          } catch (e) {
+            console.warn('转正失败', e);
+          }
+        },
+        async deleteUser(u) {
+          await crudDelete(this.set, '/api/users', u.id, '确定删除账号「' + u.username + '」吗？', p => this.loadUsers(p));
+        },
+        async toggleNotif() {
+          this.notif.open = !this.notif.open;
+          this.userMenuOpen = false;
+          if (this.notif.open) {
+            await this.loadNotifications();
+          }
+        },
+        async loadUnreadCount() {
+          try {
+            const res = await authFetch('/api/notifications/unread-count');
+            this.notif.unread = res.data || 0;
+          } catch (e) {
+            console.warn('加载未读数失败', e);
+          }
+        },
+        async loadNotifications() {
+          try {
+            const res = await authFetch('/api/notifications?page=1&size=20');
+            if (res.code === 200) {
+              this.notif.list = res.data.list;
+              this.loadUnreadCount();
+            }
+          } catch (e) {
+            console.warn('加载通知失败', e);
+          }
+        },
+        async markNotifRead(n) {
+          if (n.isRead !== 0) return;
+          try {
+            await authFetch('/api/notifications/' + n.id + '/read', { method: 'PUT' });
+            n.isRead = 1;
+            this.loadUnreadCount();
+          } catch (e) {
+            console.warn('标记已读失败', e);
+          }
+        },
+        async markAllNotifRead() {
+          try {
+            await authFetch('/api/notifications/read-all', { method: 'PUT' });
+            this.notif.list.forEach(n => n.isRead = 1);
+            this.loadUnreadCount();
+          } catch (e) {
+            console.warn('全部已读失败', e);
+          }
+        },
+        async deleteNotif(n) {
+          try {
+            await authFetch('/api/notifications/' + n.id, { method: 'DELETE' });
+            this.notif.list = this.notif.list.filter(x => x.id !== n.id);
+            this.loadUnreadCount();
+          } catch (e) {
+            console.warn('删除通知失败', e);
+          }
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

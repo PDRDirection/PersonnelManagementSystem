@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pms.mapper.EmployeeMapper">
+
+    <resultMap id="EmployeeResultMap" type="com.example.pms.entity.Employee">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="gender" column="gender"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="department" column="department"/>
+        <result property="position" column="position"/>
+        <result property="hireDate" column="hire_date"/>
+        <result property="status" column="status"/>
+        <result property="employmentType" column="employment_type"/>
+        <result property="regularizationDate" column="regularization_date"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, name, gender, phone, email, department, position, hire_date, status, employment_type, regularization_date, create_time, update_time
+    </sql>
+
+    <sql id="keywordCondition">
+        <where>
+            deleted = 0
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                OR department LIKE CONCAT('%', #{keyword}, '%')
+                OR position LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="findAll" resultMap="EmployeeResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM employee
+        WHERE deleted = 0
+        ORDER BY id ASC
+    </select>
+
+    <select id="findPage" resultMap="EmployeeResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM employee
+        <include refid="keywordCondition"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM employee
+        <include refid="keywordCondition"/>
+    </select>
+
+    <select id="findById" resultMap="EmployeeResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM employee
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO employee (name, gender, phone, email, department, position, hire_date, status, employment_type)
+        VALUES (#{name}, #{gender}, #{phone}, #{email}, #{department}, #{position}, #{hireDate}, #{status}, #{employmentType})
+    </insert>
+
+    <update id="update">
+        UPDATE employee
+        SET name = #{name},
+            gender = #{gender},
+            phone = #{phone},
+            email = #{email},
+            department = #{department},
+            position = #{position},
+            hire_date = #{hireDate},
+            status = #{status},
+            employment_type = #{employmentType}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="regularize">
+        UPDATE employee
+        SET employment_type = 'FORMAL', regularization_date = CURDATE()
+        WHERE id = #{id} AND deleted = 0 AND employment_type = 'PROBATION'
+    </update>
+
+    <delete id="deleteById">
+        UPDATE employee SET deleted = 1 WHERE id = #{id} AND deleted = 0
+    </delete>
+
+    <select id="countByDepartmentName" resultType="long">
+        SELECT COUNT(*)
+        FROM employee
+        WHERE deleted = 0 AND department = #{department}
+    </select>
+
+    <select id="countByPositionName" resultType="long">
+        SELECT COUNT(*)
+        FROM employee
+        WHERE deleted = 0 AND position = #{position}
+    </select>
+
+    <select id="countByDepartment" resultType="java.util.Map">
+        SELECT COALESCE(NULLIF(department, ''), '未分配') AS name, COUNT(*) AS value
+        FROM employee
+        WHERE deleted = 0
+        GROUP BY COALESCE(NULLIF(department, ''), '未分配')
+        ORDER BY value DESC
+    </select>
+
+</mapper>
