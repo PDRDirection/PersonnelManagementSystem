@@ -567,8 +567,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="e in emp.list" :key="e.id">
-                <td>{{ e.id }}</td>
+              <tr v-for="(e, index) in emp.list" :key="e.id">
+                <td>{{ seqNo(emp.page, emp.size, index) }}</td>
                 <td><span class="emp-avatar">{{ e.name ? e.name.charAt(0) : '' }}</span>{{ e.name }}</td>
                 <td>{{ e.gender }}</td>
                 <td>{{ e.phone }}</td>
@@ -606,8 +606,8 @@
               <tr><th>ID</th><th>部门名称</th><th>描述</th><th>创建时间</th><th>操作</th></tr>
             </thead>
             <tbody>
-              <tr v-for="d in dept.list" :key="d.id">
-                <td>{{ d.id }}</td>
+              <tr v-for="(d, index) in dept.list" :key="d.id">
+                <td>{{ seqNo(dept.page, dept.size, index) }}</td>
                 <td>{{ d.name }}</td>
                 <td>{{ d.description }}</td>
                 <td>{{ d.createTime ? d.createTime.replace('T', ' ') : '' }}</td>
@@ -658,8 +658,8 @@
               <tr><th>ID</th><th>员工</th><th>日期</th><th>签到</th><th>签退</th><th>状态</th><th>备注</th><th>操作</th></tr>
             </thead>
             <tbody>
-              <tr v-for="a in att.list" :key="a.id">
-                <td>{{ a.id }}</td>
+              <tr v-for="(a, index) in att.list" :key="a.id">
+                <td>{{ seqNo(att.page, att.size, index) }}</td>
                 <td>{{ a.employeeName || ('#' + a.employeeId) }}</td>
                 <td>{{ a.attendanceDate }}</td>
                 <td>{{ a.checkInTime || '—' }}</td>
@@ -694,8 +694,8 @@
               <tr><th>ID</th><th>职位名称</th><th>描述</th><th>创建时间</th><th>操作</th></tr>
             </thead>
             <tbody>
-              <tr v-for="p in pos.list" :key="p.id">
-                <td>{{ p.id }}</td>
+              <tr v-for="(p, index) in pos.list" :key="p.id">
+                <td>{{ seqNo(pos.page, pos.size, index) }}</td>
                 <td>{{ p.name }}</td>
                 <td>{{ p.description }}</td>
                 <td>{{ p.createTime ? p.createTime.replace('T', ' ') : '' }}</td>
@@ -734,8 +734,8 @@
               <tr><th>ID</th><th>员工</th><th>部门</th><th>月份</th><th>基本工资</th><th>奖金</th><th>扣款</th><th>实发工资</th><th>状态</th><th>操作</th></tr>
             </thead>
             <tbody>
-              <tr v-for="s in sal.list" :key="s.id">
-                <td>{{ s.id }}</td>
+              <tr v-for="(s, index) in sal.list" :key="s.id">
+                <td>{{ seqNo(sal.page, sal.size, index) }}</td>
                 <td>{{ s.employeeName || ('#' + s.employeeId) }}</td>
                 <td>{{ s.employeeDepartment || '—' }}</td>
                 <td>{{ s.salaryMonth }}</td>
@@ -780,8 +780,8 @@
               <tr><th>ID</th><th>姓名</th><th>电话</th><th>应聘职位</th><th>渠道</th><th>应聘日期</th><th>状态</th><th>备注</th><th>操作</th></tr>
             </thead>
             <tbody>
-              <tr v-for="c in cand.list" :key="c.id">
-                <td>{{ c.id }}</td>
+              <tr v-for="(c, index) in cand.list" :key="c.id">
+                <td>{{ seqNo(cand.page, cand.size, index) }}</td>
                 <td>{{ c.name }}</td>
                 <td>{{ c.phone }}</td>
                 <td>{{ c.applyPosition }}</td>
@@ -819,8 +819,8 @@
                 <tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
               </thead>
               <tbody>
-                <tr v-for="u in set.list" :key="u.id">
-                  <td>{{ u.id }}</td>
+                <tr v-for="(u, index) in set.list" :key="u.id">
+                  <td>{{ seqNo(set.page, set.size, index) }}</td>
                   <td>{{ u.username }}</td>
                   <td>{{ u.realName }}</td>
                   <td><span class="role-badge" :class="{ plain: u.role !== 'SUPER_ADMIN' }">{{ userRoleText(u.role) }}</span></td>
@@ -1463,6 +1463,13 @@
         }
       },
       methods: {
+        /*
+         * 列表展示序号: 按当前筛选结果连续编号, 不受数据库主键跳号影响。
+         * 真实 id 仍保留在记录中, 编辑/删除等接口操作继续使用真实 id, 避免破坏关联数据。
+         */
+        seqNo(page, size, index) {
+          return (page - 1) * size + index + 1;
+        },
         logout() {
           sessionStorage.removeItem('pms_token');
           sessionStorage.removeItem('pms_user');
