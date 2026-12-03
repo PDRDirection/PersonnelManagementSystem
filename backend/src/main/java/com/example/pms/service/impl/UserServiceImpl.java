@@ -68,7 +68,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public SysUser create(String username, String rawPassword, String realName, String role) {
+    public SysUser create(String username, String rawPassword, String realName, String role, Long employeeId) {
         if (userMapper.findByUsername(username) != null) {
             throw new IllegalArgumentException("用户名已存在");
         }
@@ -78,19 +78,21 @@ public class UserServiceImpl implements UserService {
         user.setRealName(realName);
         user.setStatus(1);
         user.setRole("SUPER_ADMIN".equals(role) ? "SUPER_ADMIN" : "USER");
+        user.setEmployeeId(employeeId);
         userMapper.insert(user);
         user.setPassword(null);
         return user;
     }
 
     @Override
-    public SysUser update(Long id, String realName, String role) {
+    public SysUser update(Long id, String realName, String role, Long employeeId) {
         SysUser existing = userMapper.findById(id);
         if (existing == null) {
             throw new IllegalArgumentException("账号不存在");
         }
         existing.setRealName(realName);
         existing.setRole("SUPER_ADMIN".equals(role) ? "SUPER_ADMIN" : "USER");
+        existing.setEmployeeId(employeeId);
         userMapper.updateProfile(existing);
         existing.setPassword(null);
         return existing;

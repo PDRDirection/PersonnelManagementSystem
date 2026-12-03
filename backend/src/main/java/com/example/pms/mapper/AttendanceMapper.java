@@ -23,6 +23,12 @@ public interface AttendanceMapper {
 
     Attendance findById(@Param("id") Long id);
 
+    Attendance findByEmployeeAndDate(@Param("employeeId") Long employeeId,
+                                     @Param("attendanceDate") LocalDate attendanceDate);
+
+    List<Attendance> findRecentByEmployee(@Param("employeeId") Long employeeId,
+                                          @Param("limit") int limit);
+
     int insert(Attendance attendance);
 
     int update(Attendance attendance);

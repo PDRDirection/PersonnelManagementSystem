@@ -11,6 +11,8 @@ public class UserUpdateRequest {
     @Pattern(regexp = "SUPER_ADMIN|USER", message = "角色不合法")
     private String role;
 
+    private Long employeeId;
+
     public String getRealName() {
         return realName;
     }
@@ -25,5 +27,13 @@ public class UserUpdateRequest {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 }

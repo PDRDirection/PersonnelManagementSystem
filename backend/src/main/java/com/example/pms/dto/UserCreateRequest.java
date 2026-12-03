@@ -20,6 +20,8 @@ public class UserCreateRequest {
     @Pattern(regexp = "SUPER_ADMIN|USER", message = "角色不合法")
     private String role;
 
+    private Long employeeId;
+
     public String getUsername() {
         return username;
     }
@@ -50,5 +52,13 @@ public class UserCreateRequest {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 }

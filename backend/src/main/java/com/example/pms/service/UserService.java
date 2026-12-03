@@ -22,9 +22,9 @@ public interface UserService {
 
     PageResult<SysUser> page(String keyword, int page, int size);
 
-    SysUser create(String username, String rawPassword, String realName, String role);
+    SysUser create(String username, String rawPassword, String realName, String role, Long employeeId);
 
-    SysUser update(Long id, String realName, String role);
+    SysUser update(Long id, String realName, String role, Long employeeId);
 
     void resetPassword(Long id, String rawPassword);
 

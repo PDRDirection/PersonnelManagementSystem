@@ -11,25 +11,26 @@
         <result property="phone" column="phone"/>
         <result property="status" column="status"/>
         <result property="role" column="role"/>
+        <result property="employeeId" column="employee_id"/>
         <result property="createTime" column="create_time"/>
         <result property="updateTime" column="update_time"/>
     </resultMap>
 
     <select id="findByUsername" resultMap="UserResultMap">
-        SELECT id, username, password, real_name, email, phone, status, role, create_time, update_time
+        SELECT id, username, password, real_name, email, phone, status, role, employee_id, create_time, update_time
         FROM sys_user
         WHERE username = #{username} AND deleted = 0
     </select>
 
     <select id="findById" resultMap="UserResultMap">
-        SELECT id, username, password, real_name, email, phone, status, role, create_time, update_time
+        SELECT id, username, password, real_name, email, phone, status, role, employee_id, create_time, update_time
         FROM sys_user
         WHERE id = #{id} AND deleted = 0
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO sys_user (username, password, real_name, email, phone, status, role)
-        VALUES (#{username}, #{password}, #{realName}, #{email}, #{phone}, #{status}, #{role})
+        INSERT INTO sys_user (username, password, real_name, email, phone, status, role, employee_id)
+        VALUES (#{username}, #{password}, #{realName}, #{email}, #{phone}, #{status}, #{role}, #{employeeId})
     </insert>
 
     <sql id="keywordCondition">
@@ -43,7 +44,7 @@
     </sql>
 
     <select id="findPage" resultMap="UserResultMap">
-        SELECT id, username, password, real_name, email, phone, status, role, create_time, update_time
+        SELECT id, username, password, real_name, email, phone, status, role, employee_id, create_time, update_time
         FROM sys_user
         <include refid="keywordCondition"/>
         ORDER BY id ASC
@@ -59,7 +60,8 @@
     <update id="updateProfile">
         UPDATE sys_user
         SET real_name = #{realName},
-            role = #{role}
+            role = #{role},
+            employee_id = #{employeeId}
         WHERE id = #{id} AND deleted = 0
     </update>
 
@@ -88,13 +90,13 @@
     </delete>
 
     <select id="findSuperAdmins" resultMap="UserResultMap">
-        SELECT id, username, password, real_name, email, phone, status, role, create_time, update_time
+        SELECT id, username, password, real_name, email, phone, status, role, employee_id, create_time, update_time
         FROM sys_user
         WHERE deleted = 0 AND status = 1 AND role = 'SUPER_ADMIN'
     </select>
 
     <select id="findAllActive" resultMap="UserResultMap">
-        SELECT id, username, password, real_name, email, phone, status, role, create_time, update_time
+        SELECT id, username, password, real_name, email, phone, status, role, employee_id, create_time, update_time
         FROM sys_user
         WHERE deleted = 0 AND status = 1
     </select>

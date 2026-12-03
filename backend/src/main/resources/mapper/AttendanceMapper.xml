@@ -62,6 +62,23 @@
         WHERE a.id = #{id} AND a.deleted = 0
     </select>
 
+    <select id="findByEmployeeAndDate" resultMap="AttendanceResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM attendance a
+        LEFT JOIN employee e ON a.employee_id = e.id AND e.deleted = 0
+        WHERE a.employee_id = #{employeeId} AND a.attendance_date = #{attendanceDate} AND a.deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="findRecentByEmployee" resultMap="AttendanceResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM attendance a
+        LEFT JOIN employee e ON a.employee_id = e.id AND e.deleted = 0
+        WHERE a.employee_id = #{employeeId} AND a.deleted = 0
+        ORDER BY a.attendance_date DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO attendance (employee_id, attendance_date, check_in_time, check_out_time, status, remark)
         VALUES (#{employeeId}, #{attendanceDate}, #{checkInTime}, #{checkOutTime}, #{status}, #{remark})

@@ -15,6 +15,7 @@ public class SysUser {
     private String phone;
     private Integer status;
     private String role;
+    private Long employeeId;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 
@@ -80,6 +81,14 @@ public class SysUser {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 
     public LocalDateTime getCreateTime() {

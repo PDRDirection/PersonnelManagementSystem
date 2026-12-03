@@ -42,14 +42,14 @@ public class UserController {
     public Result<?> create(HttpServletRequest request, @Valid @RequestBody UserCreateRequest req) {
         Result<?> forbid = checkSuperAdmin(request);
         if (forbid != null) return forbid;
-        return Result.ok(userService.create(req.getUsername(), req.getPassword(), req.getRealName(), req.getRole()));
+        return Result.ok(userService.create(req.getUsername(), req.getPassword(), req.getRealName(), req.getRole(), req.getEmployeeId()));
     }
 
     @PutMapping("/{id}")
     public Result<?> update(HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody UserUpdateRequest req) {
         Result<?> forbid = checkSuperAdmin(request);
         if (forbid != null) return forbid;
-        return Result.ok(userService.update(id, req.getRealName(), req.getRole()));
+        return Result.ok(userService.update(id, req.getRealName(), req.getRole(), req.getEmployeeId()));
     }
 
     @PutMapping("/{id}/password")
