@@ -309,6 +309,28 @@
     .stat-num { font-size: 26px; font-weight: 700; font-family: "Fira Code", monospace; }
     .stat-label { margin-top: 4px; color: var(--text-dim); font-size: 13px; }
     .dash-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* 人事提醒: 借鉴主流 HR 工作台的待办卡片, 集中展示需要跟进的人事事项 */
+    .reminder-card { margin-top: 16px; min-height: 0; }
+    .reminder-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .reminder-item {
+      padding: 14px 16px; border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(2, 8, 23, 0.25);
+    }
+    .reminder-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .reminder-label { font-size: 13px; color: var(--text-dim); }
+    .reminder-count { font-size: 22px; line-height: 1; }
+    .reminder-count.warn { color: var(--warn); }
+    .reminder-count.info { color: var(--accent); }
+    .reminder-count.danger { color: var(--danger); }
+    .reminder-list { list-style: none; margin-bottom: 8px; }
+    .reminder-list li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 13px; }
+    .reminder-list li span { color: var(--text-dim); font-size: 12px; }
+    .reminder-empty { color: var(--text-dim); font-size: 13px; padding: 8px 0 12px; }
+    @media (max-width: 1100px) {
+      .reminder-grid { grid-template-columns: 1fr; }
+    }
     .dash-title { font-size: 15px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--card-border); }
     .chart-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
     .chart-box { height: 240px; }
@@ -549,6 +571,48 @@
               </table>
             </div>
           </div>
+
+          <!-- 人事提醒: 待转正 / 入职周年 / 未读通知, 数据均来自现有接口 -->
+          <div class="page-card reminder-card">
+            <h3 class="dash-title">人事提醒</h3>
+            <div class="reminder-grid">
+              <div class="reminder-item">
+                <div class="reminder-head">
+                  <span class="reminder-label">待转正员工</span>
+                  <b class="reminder-count warn">{{ probationEmployees.length }}</b>
+                </div>
+                <div v-if="probationEmployees.length === 0" class="reminder-empty">暂无待转正员工</div>
+                <ul v-else class="reminder-list">
+                  <li v-for="e in probationEmployees.slice(0, 3)" :key="e.id">
+                    {{ e.name }}<span>{{ e.hireDate }} 入职</span>
+                  </li>
+                </ul>
+                <a class="op-link" href="javascript:;" @click="goMenu('employee')">去员工管理处理</a>
+              </div>
+
+              <div class="reminder-item">
+                <div class="reminder-head">
+                  <span class="reminder-label">30 天内入职周年</span>
+                  <b class="reminder-count info">{{ anniversaryEmployees.length }}</b>
+                </div>
+                <div v-if="anniversaryEmployees.length === 0" class="reminder-empty">近期没有入职周年</div>
+                <ul v-else class="reminder-list">
+                  <li v-for="e in anniversaryEmployees.slice(0, 3)" :key="e.id">
+                    {{ e.name }}<span>{{ e.anniversaryText }}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="reminder-item">
+                <div class="reminder-head">
+                  <span class="reminder-label">未读通知</span>
+                  <b class="reminder-count danger">{{ notif.unread }}</b>
+                </div>
+                <div class="reminder-empty">{{ notif.unread > 0 ? '有 ' + notif.unread + ' 条通知待查看' : '通知已全部读完' }}</div>
+                <a class="op-link" href="javascript:;" @click="toggleNotif">查看通知中心</a>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- 员工管理 -->
@@ -563,7 +627,7 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>ID</th><th>姓名</th><th>性别</th><th>手机号</th><th>部门</th><th>职位</th><th>入职日期</th><th>状态</th><th>用工类型</th><th>操作</th>
+                <th>ID</th><th>姓名</th><th>性别</th><th>手机号</th><th>部门</th><th>职位</th><th>入职日期</th><th>司龄</th><th>状态</th><th>用工类型</th><th>操作</th>
               </tr>
             </thead>
             <tbody>
@@ -575,6 +639,7 @@
                 <td>{{ e.department }}</td>
                 <td>{{ e.position }}</td>
                 <td>{{ e.hireDate }}</td>
+                <td>{{ workAge(e.hireDate) }}</td>
                 <td><span class="status-tag" :class="e.status === 1 ? 'on' : 'off'">{{ e.status === 1 ? '在职' : '离职' }}</span></td>
                 <td><span class="status-tag" :class="e.employmentType === 'PROBATION' ? 'st-UNPAID' : 'st-NORMAL'">{{ e.employmentType === 'PROBATION' ? '试用' : '正式' }}</span></td>
                 <td>
@@ -583,7 +648,7 @@
                   <a class="op-link danger" href="javascript:;" @click="deleteEmployee(e)">删除</a>
                 </td>
               </tr>
-              <tr v-if="emp.list.length === 0"><td colspan="10" class="empty-cell">暂无数据</td></tr>
+              <tr v-if="emp.list.length === 0"><td colspan="11" class="empty-cell">暂无数据</td></tr>
             </tbody>
           </table>
           <div class="pagination">
@@ -791,6 +856,7 @@
                 <td>{{ c.remark }}</td>
                 <td>
                   <a class="op-link" href="javascript:;" @click="openCandForm(c)">编辑</a>
+                  <a v-if="c.status === 'OFFER'" class="op-link" href="javascript:;" @click="onboardCandidate(c)">入职</a>
                   <a class="op-link danger" href="javascript:;" @click="deleteCandidate(c)">删除</a>
                 </td>
               </tr>
@@ -1343,7 +1409,8 @@
             userCount: 0,
             latestEmployees: [],
             latestCandidates: []
-          }
+          },
+          dashEmployees: []
         };
       },
       computed: {
@@ -1384,6 +1451,37 @@
         },
         setTotalPages() {
           return Math.max(1, Math.ceil(this.set.total / this.set.size));
+        },
+        // 试用期且仍在职的员工, 用于工作台“待转正”提醒
+        probationEmployees() {
+          return this.dashEmployees.filter(e => e.employmentType === 'PROBATION' && e.status === 1);
+        },
+        /*
+         * 30 天内的入职周年: 按入职月日推算到今年, 已过去则推到明年。
+         * 只统计在职员工, 过滤掉未来入职的异常数据。
+         */
+        anniversaryEmployees() {
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          return this.dashEmployees
+            .filter(e => e.status === 1)
+            .map(e => {
+              const hire = this.parseLocalDate(e.hireDate);
+              if (!hire) return null;
+              let anniversary = new Date(today.getFullYear(), hire.getMonth(), hire.getDate());
+              if (anniversary < today) {
+                anniversary = new Date(today.getFullYear() + 1, hire.getMonth(), hire.getDate());
+              }
+              const years = anniversary.getFullYear() - hire.getFullYear();
+              const days = Math.round((anniversary - today) / 86400000);
+              if (years < 1 || days < 0 || days > 30) return null;
+              return Object.assign({}, e, {
+                anniversaryDays: days,
+                anniversaryText: years + ' 周年 · ' + (days === 0 ? '今天' : days + ' 天后')
+              });
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.anniversaryDays - b.anniversaryDays);
         },
         todayText() {
           const week = ['日', '一', '二', '三', '四', '五', '六'];
@@ -1470,6 +1568,28 @@
         seqNo(page, size, index) {
           return (page - 1) * size + index + 1;
         },
+        // 后端日期是 "yyyy-MM-dd", 手动按本地时区构造, 避免 new Date() 按 UTC 解析导致差一天
+        parseLocalDate(value) {
+          if (!value) return null;
+          const parts = String(value).slice(0, 10).split('-').map(Number);
+          if (parts.length !== 3 || parts.some(isNaN)) return null;
+          return new Date(parts[0], parts[1] - 1, parts[2]);
+        },
+        // 司龄: 满一年显示“X 年 X 个月”, 不满一年显示“X 个月”或“X 天”
+        workAge(hireDate) {
+          const start = this.parseLocalDate(hireDate);
+          if (!start) return '—';
+          const now = new Date();
+          let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+          if (now.getDate() < start.getDate()) months -= 1;
+          if (months < 0) return '未入职';
+          const years = Math.floor(months / 12);
+          const remainMonths = months % 12;
+          if (years > 0) return remainMonths > 0 ? years + ' 年 ' + remainMonths + ' 个月' : years + ' 年';
+          if (months > 0) return months + ' 个月';
+          const days = Math.max(0, Math.floor((now - start) / 86400000));
+          return days + ' 天';
+        },
         logout() {
           sessionStorage.removeItem('pms_token');
           sessionStorage.removeItem('pms_user');
@@ -1495,6 +1615,16 @@
             }
           } catch (e) {
             console.warn('加载工作台数据失败', e);
+          }
+          this.loadReminderEmployees();
+        },
+        // 人事提醒需要全量员工的用工类型与入职日期, 单独取一次, 不影响工作台统计接口
+        async loadReminderEmployees() {
+          try {
+            const res = await authFetch('/api/employees?page=1&size=100');
+            if (res.code === 200) this.dashEmployees = res.data.list || [];
+          } catch (e) {
+            console.warn('加载人事提醒数据失败', e);
           }
         },
         renderDashCharts() {
@@ -1864,6 +1994,31 @@
           if (this.cand.keyword) params.push('keyword=' + encodeURIComponent(this.cand.keyword));
           if (this.cand.status) params.push('status=' + this.cand.status);
           await crudLoad(this.cand, '/api/candidates', page, params);
+        },
+        /*
+         * 录用转入职: 借鉴主流 HR 的 onboarding 流程, 把候选人信息预填到员工表单。
+         * 只预填不自动提交, 部门/职位/用工类型仍由 HR 确认后再保存, 避免误建员工。
+         */
+        onboardCandidate(record) {
+          this.goMenu('employee');
+          this.$nextTick(() => {
+            const now = new Date();
+            const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            this.emp.editingId = null;
+            this.emp.formError = '';
+            this.emp.form = {
+              name: record.name || '',
+              gender: '男',
+              phone: record.phone || '',
+              email: record.email || '',
+              department: '',
+              position: record.applyPosition || '',
+              hireDate: today,
+              status: 1,
+              employmentType: 'PROBATION'
+            };
+            this.emp.showForm = true;
+          });
         },
         openCandForm(record) {
           this.cand.formError = '';
