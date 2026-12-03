@@ -126,7 +126,12 @@
     .user-name { color: var(--text); }
     .caret { color: var(--text-dim); font-size: 12px; transition: transform 0.2s; }
     .caret.open { transform: rotate(180deg); }
-    .menu-overlay { position: fixed; inset: 0; z-index: 90; }
+    /*
+     * 遮罩必须低于顶栏(z-index: 10): 顶栏带 backdrop-filter 会形成层叠上下文,
+     * 下拉菜单与通知面板的 z-index 无法越过父级。遮罩若高于顶栏,
+     * 会截走“个人信息/修改密码/通知分类”的点击, 表现为菜单直接消失。
+     */
+    .menu-overlay { position: fixed; inset: 0; z-index: 9; }
     .user-menu {
       position: absolute; right: 0; top: calc(100% + 8px); z-index: 95;
       min-width: 168px;
@@ -489,8 +494,8 @@
                 <a v-if="notif.unread > 0" class="op-link" href="javascript:;" @click="markAllNotifRead">全部已读</a>
               </div>
               <div class="notif-filters">
-                <button v-for="f in notifFilters" :key="f.key" class="notif-filter"
-                        :class="{ active: notif.filter === f.key }" @click="notif.filter = f.key">{{ f.label }}</button>
+                <button v-for="f in notifFilters" :key="f.key" type="button" class="notif-filter"
+                        :class="{ active: notif.filter === f.key }" @click.stop="notif.filter = f.key">{{ f.label }}</button>
               </div>
               <div v-if="filteredNotifs.length === 0" class="notif-empty">该分类下暂无通知</div>
               <div v-for="n in filteredNotifs" :key="n.id" class="notif-item" :class="{ unread: n.isRead === 0 }">
