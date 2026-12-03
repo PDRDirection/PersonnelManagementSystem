@@ -30,4 +30,6 @@ public interface SysUserMapper {
     int deleteById(@Param("id") Long id);
 
     List<SysUser> findSuperAdmins();
+
+    List<SysUser> findAllActive();
 }

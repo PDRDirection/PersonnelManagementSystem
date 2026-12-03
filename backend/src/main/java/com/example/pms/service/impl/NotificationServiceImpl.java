@@ -24,10 +24,19 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public void notifyAdmins(String type, String title, String content) {
-        List<SysUser> admins = sysUserMapper.findSuperAdmins();
-        for (SysUser admin : admins) {
+        notifyUsers(sysUserMapper.findSuperAdmins(), type, title, content);
+    }
+
+    @Override
+    public void notifyAllUsers(String type, String title, String content) {
+        notifyUsers(sysUserMapper.findAllActive(), type, title, content);
+    }
+
+    // 按账号逐条插入而非一条广播: 每个账号需要独立的已读状态, 可各自标记/删除
+    private void notifyUsers(List<SysUser> users, String type, String title, String content) {
+        for (SysUser user : users) {
             Notification n = new Notification();
-            n.setUserId(admin.getId());
+            n.setUserId(user.getId());
             n.setType(type);
             n.setTitle(title);
             n.setContent(content);

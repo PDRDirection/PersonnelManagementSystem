@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pms.mapper.PerformanceReviewMapper">
+
+    <resultMap id="PerformanceReviewResultMap" type="com.example.pms.entity.PerformanceReview">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="period" column="period"/>
+        <result property="score" column="score"/>
+        <result property="level" column="level"/>
+        <result property="comment" column="comment"/>
+        <result property="deleted" column="deleted"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        p.id, p.employee_id, p.period, p.score, p.level, p.comment, p.deleted,
+        p.create_time, p.update_time, e.name AS employee_name
+    </sql>
+
+    <sql id="filterCondition">
+        <where>
+            p.deleted = 0
+            <if test="employeeKeyword != null and employeeKeyword != ''">
+                AND e.name LIKE CONCAT('%', #{employeeKeyword}, '%')
+            </if>
+            <if test="period != null and period != ''">
+                AND p.period = #{period}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultMap="PerformanceReviewResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM performance_review p
+        LEFT JOIN employee e ON p.employee_id = e.id AND e.deleted = 0
+        <include refid="filterCondition"/>
+        ORDER BY p.period DESC, p.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM performance_review p
+        LEFT JOIN employee e ON p.employee_id = e.id AND e.deleted = 0
+        <include refid="filterCondition"/>
+    </select>
+
+    <select id="findById" resultMap="PerformanceReviewResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM performance_review p
+        LEFT JOIN employee e ON p.employee_id = e.id AND e.deleted = 0
+        WHERE p.id = #{id} AND p.deleted = 0
+    </select>
+
+    <select id="findByEmployeeAndPeriod" resultMap="PerformanceReviewResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM performance_review p
+        LEFT JOIN employee e ON p.employee_id = e.id AND e.deleted = 0
+        WHERE p.employee_id = #{employeeId} AND p.period = #{period} AND p.deleted = 0
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO performance_review (employee_id, period, score, level, comment)
+        VALUES (#{employeeId}, #{period}, #{score}, #{level}, #{comment})
+    </insert>
+
+    <update id="update">
+        UPDATE performance_review
+        SET employee_id = #{employeeId},
+            period = #{period},
+            score = #{score},
+            level = #{level},
+            comment = #{comment}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <delete id="deleteById">
+        UPDATE performance_review SET deleted = 1 WHERE id = #{id} AND deleted = 0
+    </delete>
+
+</mapper>

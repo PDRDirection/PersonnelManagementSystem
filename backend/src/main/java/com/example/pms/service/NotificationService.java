@@ -7,6 +7,8 @@ public interface NotificationService {
 
     void notifyAdmins(String type, String title, String content);
 
+    void notifyAllUsers(String type, String title, String content);
+
     PageResult<Notification> page(Long userId, int page, int size);
 
     long unreadCount(Long userId);

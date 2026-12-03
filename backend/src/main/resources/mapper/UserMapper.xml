@@ -93,4 +93,10 @@
         WHERE deleted = 0 AND status = 1 AND role = 'SUPER_ADMIN'
     </select>
 
+    <select id="findAllActive" resultMap="UserResultMap">
+        SELECT id, username, password, real_name, email, phone, status, role, create_time, update_time
+        FROM sys_user
+        WHERE deleted = 0 AND status = 1
+    </select>
+
 </mapper>

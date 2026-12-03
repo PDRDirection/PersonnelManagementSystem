@@ -871,6 +871,43 @@
           </div>
         </div>
 
+        <!-- 绩效考核 -->
+        <div v-else-if="currentMenu === 'performance'" class="page-card">
+          <h2>绩效考核</h2>
+          <div class="toolbar">
+            <input v-model.trim="perf.keyword" class="search-input" placeholder="员工姓名" @keyup.enter="loadPerformances(1)">
+            <input v-model="perf.period" type="month" class="filter-date">
+            <button class="btn" @click="loadPerformances(1)">查询</button>
+            <button class="btn" @click="exportPerformances">导出 CSV</button>
+            <button class="btn primary" @click="openPerfForm()">+ 新增考核</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>员工</th><th>考核周期</th><th>分数</th><th>等级</th><th>评语</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="(p, index) in perf.list" :key="p.id">
+                <td>{{ seqNo(perf.page, perf.size, index) }}</td>
+                <td>{{ p.employeeName || ('#' + p.employeeId) }}</td>
+                <td>{{ p.period }}</td>
+                <td>{{ p.score }}</td>
+                <td><span class="status-tag" :class="perfLevelClass(p.level)">{{ perfLevelText(p.level) }}</span></td>
+                <td>{{ p.comment || '—' }}</td>
+                <td>
+                  <a class="op-link" href="javascript:;" @click="openPerfForm(p)">编辑</a>
+                  <a class="op-link danger" href="javascript:;" @click="deletePerformance(p)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="perf.list.length === 0"><td colspan="7" class="empty-cell">暂无数据</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="perf.page <= 1" @click="loadPerformances(perf.page - 1)">上一页</button>
+            <span class="page-info">第 {{ perf.page }} 页 / 共 {{ perfTotalPages }} 页（{{ perf.total }} 条）</span>
+            <button class="btn" :disabled="perf.page >= perfTotalPages" @click="loadPerformances(perf.page + 1)">下一页</button>
+          </div>
+        </div>
+
         <!-- 招聘管理 -->
         <div v-else-if="currentMenu === 'recruit'" class="page-card">
           <h2>招聘管理</h2>
@@ -914,6 +951,38 @@
             <button class="btn" :disabled="cand.page <= 1" @click="loadCandidates(cand.page - 1)">上一页</button>
             <span class="page-info">第 {{ cand.page }} 页 / 共 {{ candTotalPages }} 页（{{ cand.total }} 条）</span>
             <button class="btn" :disabled="cand.page >= candTotalPages" @click="loadCandidates(cand.page + 1)">下一页</button>
+          </div>
+        </div>
+
+        <!-- 公告管理 -->
+        <div v-else-if="currentMenu === 'announcement'" class="page-card">
+          <h2>公告管理</h2>
+          <div class="toolbar">
+            <span class="att-summary-sub">公告发布后会同步到所有启用账号的通知中心</span>
+            <button v-if="user && user.role === 'SUPER_ADMIN'" class="btn primary" @click="openAnnForm">+ 发布公告</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>标题</th><th>内容</th><th>发布人</th><th>发布时间</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="(a, index) in ann.list" :key="a.id">
+                <td>{{ seqNo(ann.page, ann.size, index) }}</td>
+                <td>{{ a.title }}</td>
+                <td>{{ a.content }}</td>
+                <td>{{ a.publisherName || '—' }}</td>
+                <td>{{ a.createTime ? a.createTime.replace('T', ' ').substring(0, 16) : '' }}</td>
+                <td>
+                  <a v-if="user && user.role === 'SUPER_ADMIN'" class="op-link danger" href="javascript:;" @click="deleteAnnouncement(a)">删除</a>
+                </td>
+              </tr>
+              <tr v-if="ann.list.length === 0"><td colspan="6" class="empty-cell">暂无公告</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <button class="btn" :disabled="ann.page <= 1" @click="loadAnnouncements(ann.page - 1)">上一页</button>
+            <span class="page-info">第 {{ ann.page }} 页 / 共 {{ annTotalPages }} 页（{{ ann.total }} 条）</span>
+            <button class="btn" :disabled="ann.page >= annTotalPages" @click="loadAnnouncements(ann.page + 1)">下一页</button>
           </div>
         </div>
 
@@ -1326,6 +1395,63 @@
       </div>
     </div>
 
+    <!-- 绩效考核弹窗 -->
+    <div v-if="perf.showForm" class="modal-mask" @click.self="closePerfForm">
+      <div class="modal">
+        <div class="modal-title">{{ perf.editingId ? '编辑绩效考核' : '新增绩效考核' }}</div>
+        <div v-if="perf.formError" class="form-error">{{ perf.formError }}</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>员工 *</label>
+            <select v-model.number="perf.form.employeeId">
+              <option :value="0" disabled>请选择员工</option>
+              <option v-for="e in empOptions" :key="e.id" :value="e.id">{{ e.name }}</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>考核周期 *</label>
+            <input v-model="perf.form.period" type="month">
+          </div>
+          <div class="form-item">
+            <label>考核分数（0-100）*</label>
+            <input v-model.number="perf.form.score" type="number" min="0" max="100">
+          </div>
+          <div class="form-item">
+            <label>等级（自动计算）</label>
+            <input :value="perfLevelPreview" disabled>
+          </div>
+          <div class="form-item">
+            <label>评语</label>
+            <input v-model.trim="perf.form.comment" placeholder="选填">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closePerfForm">取消</button>
+          <button class="btn primary" :disabled="perf.saving" @click="submitPerfForm">{{ perf.saving ? '保存中...' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 公告发布弹窗 -->
+    <div v-if="ann.showForm" class="modal-mask" @click.self="closeAnnForm">
+      <div class="modal">
+        <div class="modal-title">发布公告</div>
+        <div v-if="ann.formError" class="form-error">{{ ann.formError }}</div>
+        <div class="form-item">
+          <label>公告标题 *</label>
+          <input v-model.trim="ann.form.title" placeholder="请输入公告标题" maxlength="100">
+        </div>
+        <div class="form-item">
+          <label>公告内容 *</label>
+          <textarea v-model.trim="ann.form.content" placeholder="请输入公告内容" maxlength="1000"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeAnnForm">取消</button>
+          <button class="btn primary" :disabled="ann.saving" @click="submitAnnForm">{{ ann.saving ? '发布中...' : '发布' }}</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 用户菜单点击外部关闭层 -->
     <div v-if="userMenuOpen || notif.open" class="menu-overlay" @click="userMenuOpen = false; notif.open = false"></div>
   </div>
@@ -1392,7 +1518,9 @@
             { key: 'attendance', title: '考勤管理', icon: 'M8 2v4 M16 2v4 M3 8h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M9 14l2 2 4-4' },
             { key: 'leave',      title: '请假管理', icon: 'M8 2v4 M16 2v4 M3 8h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M12 12v4 M12 16h.01' },
             { key: 'salary',     title: '薪资管理', icon: 'M12 2v20 M16.2 5.2C15 4 13.5 3.5 12 3.5c-3 0-5 1.5-5 3.5 0 4.5 10 3 10 7.5 0 2-2 3.5-5 3.5-1.5 0-3-.5-4.2-1.7' },
+            { key: 'performance', title: '绩效考核', icon: 'M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z' },
             { key: 'recruit',    title: '招聘管理', icon: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 8v6 M23 11h-6' },
+            { key: 'announcement', title: '公告管理', icon: 'M3 11l14-5v12L3 13v-2z M17 6v12 M7 13v5' },
             { key: 'setting',    title: '系统设置', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' }
           ],
           emp: {
@@ -1489,6 +1617,29 @@
             form: { employeeId: 0, leaveType: 'ANNUAL', startDate: '', endDate: '', reason: '' },
             formError: ''
           },
+          perf: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            keyword: '',
+            period: '',
+            showForm: false,
+            saving: false,
+            editingId: null,
+            form: { employeeId: 0, period: '', score: 80, comment: '' },
+            formError: ''
+          },
+          ann: {
+            list: [],
+            total: 0,
+            page: 1,
+            size: 10,
+            showForm: false,
+            saving: false,
+            form: { title: '', content: '' },
+            formError: ''
+          },
           set: {
             list: [],
             total: 0,
@@ -1567,6 +1718,21 @@
           const end = this.parseLocalDate(this.leave.form.endDate);
           if (!start || !end || end < start) return 0;
           return Math.round((end - start) / 86400000) + 1;
+        },
+        perfTotalPages() {
+          return Math.max(1, Math.ceil(this.perf.total / this.perf.size));
+        },
+        annTotalPages() {
+          return Math.max(1, Math.ceil(this.ann.total / this.ann.size));
+        },
+        // 等级预览与后端 levelOf 规则保持一致, 提交时仍由服务端重新计算
+        perfLevelPreview() {
+          const score = Number(this.perf.form.score);
+          if (isNaN(score)) return '—';
+          if (score >= 90) return 'A 优秀';
+          if (score >= 80) return 'B 良好';
+          if (score >= 70) return 'C 合格';
+          return 'D 待改进';
         },
         setTotalPages() {
           return Math.max(1, Math.ceil(this.set.total / this.set.size));
@@ -1672,9 +1838,14 @@
           } else if (key === 'salary') {
             this.loadEmpOptions();
             this.loadSalaries(1);
+          } else if (key === 'performance') {
+            this.loadEmpOptions();
+            this.loadPerformances(1);
           } else if (key === 'recruit') {
             this.loadPosOptions();
             this.loadCandidates(1);
+          } else if (key === 'announcement') {
+            this.loadAnnouncements(1);
           } else if (key === 'setting') {
             if (this.user && this.user.role === 'SUPER_ADMIN') {
               this.loadUsers(1);
@@ -2213,6 +2384,118 @@
           const label = (record.employeeName || ('#' + record.employeeId)) + ' ' + record.salaryMonth;
           await crudDelete(this.sal, '/api/salaries', record.id, '确定删除「' + label + '」的工资记录吗？', p => this.loadSalaries(p));
         },
+        perfLevelText(level) {
+          const map = { A: '优秀', B: '良好', C: '合格', D: '待改进' };
+          return map[level] || level || '—';
+        },
+        perfLevelClass(level) {
+          const map = { A: 'st-NORMAL', B: 'st-NORMAL', C: 'st-UNPAID', D: 'st-REJECTED' };
+          return map[level] || 'st-UNPAID';
+        },
+        async loadPerformances(page) {
+          const params = [];
+          if (this.perf.keyword) params.push('employeeKeyword=' + encodeURIComponent(this.perf.keyword));
+          if (this.perf.period) params.push('period=' + this.perf.period);
+          await crudLoad(this.perf, '/api/performances', page, params);
+        },
+        openPerfForm(record) {
+          this.perf.formError = '';
+          if (record) {
+            this.perf.editingId = record.id;
+            this.perf.form = {
+              employeeId: record.employeeId,
+              period: record.period || '',
+              score: record.score,
+              comment: record.comment || ''
+            };
+          } else {
+            this.perf.editingId = null;
+            this.perf.form = { employeeId: 0, period: '', score: 80, comment: '' };
+          }
+          this.perf.showForm = true;
+        },
+        closePerfForm() {
+          this.perf.showForm = false;
+        },
+        async submitPerfForm() {
+          const f = this.perf.form;
+          if (!f.employeeId) {
+            this.perf.formError = '请选择员工';
+            return;
+          }
+          if (!f.period) {
+            this.perf.formError = '请选择考核周期';
+            return;
+          }
+          const score = Number(f.score);
+          if (isNaN(score) || score < 0 || score > 100) {
+            this.perf.formError = '考核分数需在 0-100 之间';
+            return;
+          }
+          this.perf.saving = true;
+          try {
+            const isEdit = !!this.perf.editingId;
+            const res = await authFetch('/api/performances' + (isEdit ? '/' + this.perf.editingId : ''), {
+              method: isEdit ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(f)
+            });
+            if (res.code === 200) {
+              this.perf.showForm = false;
+              this.loadPerformances(this.perf.page);
+            } else {
+              this.perf.formError = res.message || '保存失败';
+            }
+          } catch (e) {
+            this.perf.formError = '网络错误，请稍后重试';
+          } finally {
+            this.perf.saving = false;
+          }
+        },
+        async deletePerformance(record) {
+          const label = record.employeeName + ' ' + record.period;
+          await crudDelete(this.perf, '/api/performances', record.id, '确定删除「' + label + '」的绩效考核吗？', p => this.loadPerformances(p));
+        },
+        async loadAnnouncements(page) {
+          await crudLoad(this.ann, '/api/announcements', page, []);
+        },
+        openAnnForm() {
+          this.ann.formError = '';
+          this.ann.form = { title: '', content: '' };
+          this.ann.showForm = true;
+        },
+        closeAnnForm() {
+          this.ann.showForm = false;
+        },
+        async submitAnnForm() {
+          const f = this.ann.form;
+          if (!f.title || !f.content) {
+            this.ann.formError = '请填写公告标题和内容';
+            return;
+          }
+          this.ann.saving = true;
+          try {
+            const res = await authFetch('/api/announcements', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(f)
+            });
+            if (res.code === 200) {
+              this.ann.showForm = false;
+              this.loadAnnouncements(1);
+              this.loadUnreadCount();
+            } else {
+              this.ann.formError = res.message || '发布失败';
+            }
+          } catch (e) {
+            this.ann.formError = '网络错误，请稍后重试';
+          } finally {
+            this.ann.saving = false;
+          }
+        },
+        async deleteAnnouncement(record) {
+          await crudDelete(this.ann, '/api/announcements', record.id, '确定删除公告「' + record.title + '」吗？', p => this.loadAnnouncements(p));
+        },
         candStatusText(status) {
           const map = { PENDING: '待筛选', INTERVIEW: '面试中', OFFER: '已录用', REJECTED: '已淘汰' };
           return map[status] || status;
@@ -2432,6 +2715,12 @@
           if (this.sal.month) params.push('month=' + this.sal.month);
           if (this.sal.status) params.push('status=' + this.sal.status);
           downloadCsv('/api/salaries/export' + (params.length ? '?' + params.join('&') : ''), '薪资记录.csv');
+        },
+        exportPerformances() {
+          const params = [];
+          if (this.perf.keyword) params.push('employeeKeyword=' + encodeURIComponent(this.perf.keyword));
+          if (this.perf.period) params.push('period=' + this.perf.period);
+          downloadCsv('/api/performances/export' + (params.length ? '?' + params.join('&') : ''), '绩效考核.csv');
         },
         exportCandidates() {
           const params = [];
