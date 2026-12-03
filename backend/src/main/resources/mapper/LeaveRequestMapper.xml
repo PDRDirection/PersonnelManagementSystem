@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pms.mapper.LeaveRequestMapper">
+
+    <resultMap id="LeaveRequestResultMap" type="com.example.pms.entity.LeaveRequest">
+        <id property="id" column="id"/>
+        <result property="employeeId" column="employee_id"/>
+        <result property="leaveType" column="leave_type"/>
+        <result property="startDate" column="start_date"/>
+        <result property="endDate" column="end_date"/>
+        <result property="days" column="days"/>
+        <result property="reason" column="reason"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="deleted" column="deleted"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        l.id, l.employee_id, l.leave_type, l.start_date, l.end_date, l.days,
+        l.reason, l.status, l.remark, l.deleted, l.create_time, l.update_time,
+        e.name AS employee_name
+    </sql>
+
+    <sql id="filterCondition">
+        <where>
+            l.deleted = 0
+            <if test="employeeKeyword != null and employeeKeyword != ''">
+                AND e.name LIKE CONCAT('%', #{employeeKeyword}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND l.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultMap="LeaveRequestResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM leave_request l
+        LEFT JOIN employee e ON l.employee_id = e.id AND e.deleted = 0
+        <include refid="filterCondition"/>
+        ORDER BY l.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM leave_request l
+        LEFT JOIN employee e ON l.employee_id = e.id AND e.deleted = 0
+        <include refid="filterCondition"/>
+    </select>
+
+    <select id="findById" resultMap="LeaveRequestResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM leave_request l
+        LEFT JOIN employee e ON l.employee_id = e.id AND e.deleted = 0
+        WHERE l.id = #{id} AND l.deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO leave_request (employee_id, leave_type, start_date, end_date, days, reason, status)
+        VALUES (#{employeeId}, #{leaveType}, #{startDate}, #{endDate}, #{days}, #{reason}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE leave_request
+        SET employee_id = #{employeeId},
+            leave_type = #{leaveType},
+            start_date = #{startDate},
+            end_date = #{endDate},
+            days = #{days},
+            reason = #{reason}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE leave_request
+        SET status = #{status}, remark = #{remark}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <delete id="deleteById">
+        UPDATE leave_request SET deleted = 1 WHERE id = #{id} AND deleted = 0
+    </delete>
+
+</mapper>
