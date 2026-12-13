@@ -6,9 +6,9 @@ spring:
     name: pms-backend
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/personnel_management?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/personnel_management?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
@@ -17,8 +17,8 @@ mybatis:
     map-underscore-to-camel-case: true
 
 jwt:
-  # 开发环境密钥, 生产部署务必更换为独立随机值
-  secret: pms-dev-secret-key-please-change-in-production-0123456789abcdef
+  # 通过环境变量注入：生产部署务必设置独立的 JWT_SECRET（至少 32 字节随机值）
+  secret: ${JWT_SECRET:pms-dev-secret-key-please-change-in-production-0123456789abcdef}
   expire-minutes: 120
 
 logging:
